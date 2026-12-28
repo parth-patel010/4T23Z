@@ -1,0 +1,53 @@
+/** Simple lists in the admin. One entry here gives a list page, a form and saving. */
+export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number };
+export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'stars' | 'type' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
+
+export const ENTITIES = {
+  categories: {
+    title: 'Categories', one: 'category', intro: 'Groups in the shop menu.', name: 'name', col: { key: 'tagline', label: 'Tagline' }, slug: 'categories', on: 'Shown in the shop', order: 'sort_order, id', view: '/shop?cat=',
+    fields: [{ key: 'name', label: 'Name', type: 'text', max: 80, required: true }, { key: 'tagline', label: 'Tagline', type: 'text', max: 160, hint: 'One short line shown in the menu.' }],
+  },
+  services: {
+    title: 'Services', one: 'service', intro: 'What customers can book.', name: 'name', col: { key: 'price_from', label: 'Price from', kind: 'money' }, slug: 'services', on: 'Can be booked', order: 'type, sort_order, id', view: '/book?service=',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', max: 120, required: true },
+      { key: 'type', label: 'Group', type: 'select', options: [['graphic', 'Graphic designing'], ['website', 'Website development'], ['printing', 'Printing services'], ['document', 'Document help']] },
+      { key: 'short_desc', label: 'Short description', type: 'text', max: 255, full: true },
+      { key: 'price_from', label: 'Price from (₹)', type: 'money', hint: 'Use 0 to show “Ask price”.' },
+      { key: 'ask_label', label: 'Extra question in the form', type: 'text', max: 80, hint: 'For example: Banner size. Leave empty for none.' },
+    ],
+  },
+  slides: {
+    title: 'Home slides', one: 'slide', intro: 'The big pictures at the top of the home page.', name: 'title', col: { key: 'button_text', label: 'Button' }, on: 'Shown on the home page', order: 'sort_order, id', view: '/#',
+    fields: [
+      { key: 'title', label: 'Heading', type: 'text', max: 120, required: true }, { key: 'hindi', label: 'Hindi line', type: 'text', max: 120 },
+      { key: 'subtitle', label: 'Text', type: 'area', max: 255, full: true, rows: 2 },
+      { key: 'button_text', label: 'Button text', type: 'text', max: 40 }, { key: 'button_url', label: 'Button link', type: 'text', max: 255, hint: 'For example /shop or /book' },
+      { key: 'image', label: 'Picture', type: 'image', required: true, full: true, hint: 'An upright picture works best, about 1000 x 1230 px.' },
+    ],
+  },
+  reviews: {
+    title: 'Reviews', one: 'review', intro: 'Reviews sent by customers. They appear only after you approve them.', name: 'name', col: { key: 'rating', label: 'Rating', kind: 'stars' }, noAdd: true, on: 'Approved and shown', order: 'is_active, id DESC',
+    fields: [{ key: 'name', label: 'Customer', type: 'show' }, { key: 'place', label: 'City', type: 'show' }, { key: 'rating', label: 'Rating out of 5', type: 'show' }, { key: 'body', label: 'Review', type: 'show', full: true }],
+  },
+  faqs: {
+    title: 'Questions', one: 'question', intro: 'Questions and answers on the home page.', name: 'question', on: 'Shown on the home page', order: 'sort_order, id', view: '/#',
+    fields: [{ key: 'question', label: 'Question', type: 'text', max: 200, required: true, full: true }, { key: 'answer', label: 'Answer', type: 'area', max: 2000, required: true, full: true, rows: 5 }],
+  },
+  pages: {
+    title: 'Pages', one: 'page', intro: 'About, delivery, refunds and privacy.', name: 'title', slug: 'pages', on: 'Shown in the footer', order: 'sort_order, id', view: '/page/',
+    fields: [{ key: 'title', label: 'Title', type: 'text', max: 120, required: true, full: true }, { key: 'body', label: 'Text', type: 'area', max: 60000, required: true, full: true, rows: 18, hint: 'Start a line with “## ” for a heading, or “- ” for a list.' }],
+  },
+} satisfies Record<string, Entity>;
+export type EntityKey = keyof typeof ENTITIES;
+export const entity = (k: string): Entity | null => (Object.hasOwn(ENTITIES, k) ? ENTITIES[k as EntityKey] : null);
+
+export type Setting = { key: string; label: string; hint?: string; area?: boolean; max?: number; kind?: 'phone' | 'upi' | 'money' | 'url' | 'email' };
+export const SETTINGS: { title: string; note?: string; fields: Setting[] }[] = [
+  { title: 'Contact details', note: 'Empty details stay hidden on the website.', fields: [
+    { key: 'whatsapp', label: 'WhatsApp number', kind: 'phone', hint: 'Every chat button opens this number.' }, { key: 'phone', label: 'Phone number', kind: 'phone' }, { key: 'email', label: 'Email', kind: 'email' }, { key: 'hours', label: 'Open hours' }, { key: 'address', label: 'Shop address', area: true }] },
+  { title: 'UPI payments', note: 'Each order shows a QR code with the exact amount, made from this UPI ID.', fields: [{ key: 'upi_id', label: 'UPI ID', kind: 'upi', hint: 'Check every letter. Payments go straight to this ID.' }, { key: 'upi_name', label: 'Name on the UPI account' }] },
+  { title: 'Delivery', fields: [{ key: 'delivery_charge', label: 'Delivery charge (₹)', kind: 'money' }, { key: 'free_delivery_above', label: 'Free delivery above (₹)', kind: 'money', hint: 'Use 0 to always charge.' }] },
+  { title: 'Shop', fields: [{ key: 'shop_name', label: 'Shop name' }, { key: 'tagline', label: 'Tagline' }, { key: 'announcement', label: 'Line at the top of every page', hint: 'Leave empty to hide it.' }, { key: 'footer_note', label: 'Footer note', area: true }] },
+  { title: 'Social links', fields: [{ key: 'instagram', label: 'Instagram link', kind: 'url' }, { key: 'facebook', label: 'Facebook link', kind: 'url' }, { key: 'youtube', label: 'YouTube link', kind: 'url' }] },
+];

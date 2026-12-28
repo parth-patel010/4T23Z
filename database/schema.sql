@@ -1,0 +1,190 @@
+-- Garg Online: database structure (MySQL 5.7+ / MariaDB 10.3+)
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  email VARCHAR(160) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id CHAR(64) PRIMARY KEY COMMENT 'SHA-256 of the cookie value',
+  admin_id INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  CONSTRAINT fk_session_admin FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS throttle (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(20) NOT NULL,
+  who VARCHAR(160) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY kind_who (kind, who, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS settings (
+  skey VARCHAR(60) PRIMARY KEY,
+  svalue TEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  tagline VARCHAR(160) NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS products (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_id INT UNSIGNED NULL,
+  kind ENUM('digital','physical') NOT NULL DEFAULT 'digital',
+  name VARCHAR(160) NOT NULL,
+  name_hi VARCHAR(160) NOT NULL DEFAULT '',
+  slug VARCHAR(180) NOT NULL UNIQUE,
+  format VARCHAR(20) NOT NULL DEFAULT '',
+  short_desc VARCHAR(255) NOT NULL DEFAULT '',
+  description TEXT NULL,
+  includes TEXT NULL COMMENT 'One point per line',
+  mrp DECIMAL(10,2) NOT NULL DEFAULT 0,
+  price DECIMAL(10,2) NOT NULL DEFAULT 0,
+  stock INT NULL COMMENT 'NULL = unlimited',
+  image VARCHAR(255) NOT NULL DEFAULT '',
+  demo_url VARCHAR(255) NOT NULL DEFAULT '',
+  file_path VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Private file in storage/files',
+  file_name VARCHAR(255) NOT NULL DEFAULT '',
+  file_link VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Drive link for big files',
+  is_featured TINYINT(1) NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY active_sort (is_active, sort_order),
+  CONSTRAINT fk_product_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS product_images (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id INT UNSIGNED NOT NULL,
+  path VARCHAR(255) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_image_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS services (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  type ENUM('graphic','website','printing','document') NOT NULL DEFAULT 'graphic',
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(140) NOT NULL UNIQUE,
+  short_desc VARCHAR(255) NOT NULL DEFAULT '',
+  price_from DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '0 = price on request',
+  ask_label VARCHAR(80) NOT NULL DEFAULT '' COMMENT 'Extra field shown in the booking form',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  booking_no VARCHAR(20) NOT NULL UNIQUE,
+  service_id INT UNSIGNED NULL,
+  service_name VARCHAR(120) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  mobile VARCHAR(15) NOT NULL,
+  extra VARCHAR(160) NOT NULL DEFAULT '',
+  delivery ENUM('pdf','home','shop') NOT NULL DEFAULT 'pdf',
+  message TEXT NULL,
+  status ENUM('new','in_progress','waiting','completed','cancelled') NOT NULL DEFAULT 'new',
+  note_to_customer VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY status_created (status, created_at),
+  CONSTRAINT fk_booking_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(20) NOT NULL UNIQUE,
+  token CHAR(32) NOT NULL UNIQUE,
+  name VARCHAR(80) NOT NULL,
+  mobile VARCHAR(15) NOT NULL,
+  email VARCHAR(160) NOT NULL DEFAULT '',
+  address TEXT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  delivery DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total DECIMAL(10,2) NOT NULL,
+  utr VARCHAR(40) NOT NULL DEFAULT '',
+  payment_status ENUM('pending','submitted','paid','rejected') NOT NULL DEFAULT 'pending',
+  status ENUM('new','processing','shipped','completed','cancelled') NOT NULL DEFAULT 'new',
+  admin_note VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  paid_at DATETIME NULL,
+  KEY status_created (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id INT UNSIGNED NOT NULL,
+  product_id INT UNSIGNED NULL,
+  name VARCHAR(160) NOT NULL,
+  kind ENUM('digital','physical') NOT NULL,
+  price DECIMAL(10,2) NOT NULL,
+  qty INT NOT NULL DEFAULT 1,
+  downloads INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS slides (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  hindi VARCHAR(120) NOT NULL DEFAULT '',
+  subtitle VARCHAR(255) NOT NULL DEFAULT '',
+  button_text VARCHAR(40) NOT NULL DEFAULT '',
+  button_url VARCHAR(255) NOT NULL DEFAULT '',
+  image VARCHAR(255) NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id INT UNSIGNED NULL,
+  name VARCHAR(80) NOT NULL,
+  place VARCHAR(120) NOT NULL DEFAULT '',
+  rating TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  body TEXT NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = approved',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  question VARCHAR(200) NOT NULL,
+  answer TEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  slug VARCHAR(140) NOT NULL UNIQUE,
+  body MEDIUMTEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  mobile VARCHAR(15) NOT NULL,
+  message TEXT NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

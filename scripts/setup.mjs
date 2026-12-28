@@ -1,0 +1,56 @@
+// Creates the database, tables, sample content and your admin login.  Run: npm run setup
+// Safe to run again: it never overwrites existing content.
+import { randomBytes, scryptSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
+import mysql from 'mysql2/promise';
+
+const root = new URL('..', import.meta.url);
+try { process.loadEnvFile(new URL('.env', root)); } catch { /* the values may already be set on the server */ }
+const { DB_HOST = 'localhost', DB_PORT = '3306', DB_NAME, DB_USER, DB_PASSWORD = '', DB_SSL } = process.env;
+const stop = (m) => { console.error('\n' + m); process.exit(1); };
+if (!DB_NAME || !DB_USER) stop('Copy .env.example to .env and fill in your MySQL details first.');
+if (!/^[\w-]{1,64}$/.test(DB_NAME)) stop('DB_NAME can use letters, numbers, - and _ only.');
+
+const sql = (f) => readFileSync(new URL(`database/${f}`, root), 'utf8');
+const base = { host: DB_HOST, port: Number(DB_PORT), user: DB_USER, password: DB_PASSWORD, charset: 'utf8mb4_unicode_ci', multipleStatements: true, allowPublicKeyRetrieval: ['localhost', '127.0.0.1', '::1'].includes(DB_HOST), ssl: DB_SSL === 'true' ? {} : undefined };
+let db;
+try {
+  db = await mysql.createConnection({ ...base, database: DB_NAME });
+} catch (x) {
+  if (x.code !== 'ER_BAD_DB_ERROR') stop(`Could not connect to MySQL: ${x.message}\nCheck the details in .env and that MySQL is running.`);
+  const c = await mysql.createConnection(base);
+  await c.query(`CREATE DATABASE \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  await c.end();
+  db = await mysql.createConnection({ ...base, database: DB_NAME });
+  console.log(`Created database ${DB_NAME}`);
+}
+await db.query("SET time_zone = '+05:30'");
+await db.query(sql('schema.sql'));
+console.log('Tables are ready');
+const [[{ n: hasContent }]] = await db.query('SELECT (SELECT COUNT(*) FROM settings) + (SELECT COUNT(*) FROM products) AS n');
+if (hasContent) console.log('Content already exists, so the samples were skipped');
+else { await db.query(sql('seed.sql')); console.log('Sample products, services and pages added'); }
+
+const [[{ n: admins }]] = await db.query('SELECT COUNT(*) AS n FROM admins');
+if (admins) console.log('An admin login already exists');
+else {
+  let { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: pw } = process.env;
+  if (!name || !email || !pw) {
+    if (!process.stdin.isTTY) stop('Run this in a terminal, or set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD.');
+    const io = createInterface({ input: process.stdin, output: process.stdout });
+    console.log('\nCreate your admin login');
+    name = (await io.question('Your name: ')).trim();
+    email = (await io.question('Email: ')).trim();
+    pw = await io.question('Password (8 characters or more): ');
+    io.close();
+  }
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) stop('Please give a name and a valid email.');
+  if (pw.length < 8) stop('The password needs 8 characters or more. Run npm run setup again.');
+  const salt = randomBytes(16);
+  const hash = `${salt.toString('hex')}:${scryptSync(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')}`;
+  await db.execute('INSERT INTO admins (name, email, password_hash) VALUES (?, ?, ?)', [name, email.toLowerCase(), hash]);
+  console.log('Admin login created');
+}
+await db.end();
+console.log('\nDone. Start the site with: npm run build && npm start');

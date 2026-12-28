@@ -1,0 +1,63 @@
+import 'server-only';
+import { memo, row, rows } from './db';
+import type { Card, Category, Faq, Order, OrderItem, Page, Product, Review, Service, Settings, Slide } from './types';
+
+const CARD = 'id, category_id, kind, name, name_hi, slug, format, mrp, price, stock, image';
+
+export const getSettings = () =>
+  memo<Settings>('settings', async () => Object.fromEntries((await rows<{ skey: string; svalue: string | null }>('SELECT skey, svalue FROM settings')).map((r) => [r.skey, r.svalue ?? ''])));
+export const getCategories = () =>
+  memo('categories', () => rows<Category>('SELECT c.id, c.name, c.slug, c.tagline, COUNT(p.id) AS n FROM categories c LEFT JOIN products p ON p.category_id=c.id AND p.is_active=1 WHERE c.is_active=1 GROUP BY c.id ORDER BY c.sort_order, c.id'));
+export const getServices = () => memo('services', () => rows<Service>('SELECT id, type, name, slug, short_desc, price_from, ask_label FROM services WHERE is_active=1 ORDER BY sort_order, id'));
+export const getSlides = () => memo('slides', () => rows<Slide>('SELECT id, title, hindi, subtitle, button_text, button_url, image FROM slides WHERE is_active=1 ORDER BY sort_order, id'));
+export const getFaqs = () => memo('faqs', () => rows<Faq>('SELECT id, question, answer FROM faqs WHERE is_active=1 ORDER BY sort_order, id'));
+export const getPages = () => memo('pages', () => rows<Page>('SELECT id, title, slug, body FROM pages WHERE is_active=1 ORDER BY sort_order, id'));
+export const getHomeProducts = () => memo('home', () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 ORDER BY is_featured DESC, sort_order, id LIMIT 12`));
+export const getProduct = (slug: string) => memo(`p:${slug}`, () => row<Product>('SELECT * FROM products WHERE slug=? AND is_active=1', [slug]));
+export const getPictures = (id: number) => memo(`pics:${id}`, async () => (await rows<{ path: string }>('SELECT path FROM product_images WHERE product_id=? ORDER BY sort_order, id', [id])).map((r) => r.path));
+export const getRelated = (p: Product) => memo(`rel:${p.id}`, () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND id<>? ORDER BY (category_id <=> ?) DESC, is_featured DESC, sort_order LIMIT 4`, [p.id, p.category_id]));
+export const getReviews = (product = 0) =>
+  memo(`rev:${product}`, () => rows<Review>(`SELECT r.id, r.name, r.place, r.rating, r.body, r.created_at, p.name AS product FROM reviews r LEFT JOIN products p ON p.id=r.product_id WHERE r.is_active=1 ${product ? 'AND r.product_id=?' : ''} ORDER BY r.sort_order, r.id DESC LIMIT ${product ? 20 : 9}`, product ? [product] : []));
+
+export const SORTS = {
+  popular: ['Recommended', 'is_featured DESC, sort_order, id'],
+  new: ['Newest', 'created_at DESC, id DESC'],
+  low: ['Price: low to high', 'price, id'],
+  high: ['Price: high to low', 'price DESC, id'],
+} as const;
+export const PER_PAGE = 12;
+const like = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
+
+export async function searchProducts(o: { cat?: number; q: string; format: string; sort: keyof typeof SORTS; page: number }) {
+  const where = ['is_active=1'];
+  const args: (string | number)[] = [];
+  if (o.cat) { where.push('category_id=?'); args.push(o.cat); }
+  for (const w of o.q.split(/\s+/).filter(Boolean).slice(0, 5)) {
+    where.push('(name LIKE ? OR name_hi LIKE ? OR short_desc LIKE ? OR format LIKE ?)');
+    args.push(...Array<string>(4).fill(like(w)));
+  }
+  return memo(`s:${JSON.stringify(o)}`, async () => {
+    const formats = (await rows<{ format: string }>(`SELECT DISTINCT format FROM products WHERE ${where.join(' AND ')} AND format<>'' ORDER BY format`, args)).map((r) => r.format);
+    const w = [...where, ...(o.format ? ['format=?'] : [])].join(' AND ');
+    const a = [...args, ...(o.format ? [o.format] : [])];
+    const total = Number((await row<{ n: number }>(`SELECT COUNT(*) AS n FROM products WHERE ${w}`, a))!.n);
+    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+    const page = Math.min(Math.max(1, Math.floor(o.page) || 1), pages);
+    const items = await rows<Card>(`SELECT ${CARD} FROM products WHERE ${w} ORDER BY ${SORTS[o.sort][1]} LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`, a);
+    return { items, formats, total, pages, page };
+  });
+}
+export async function quickSearch(q: string) {
+  const l = like(q);
+  const [products, services] = await Promise.all([
+    rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND (name LIKE ? OR name_hi LIKE ? OR short_desc LIKE ? OR format LIKE ?) ORDER BY (name LIKE ?) DESC, sort_order LIMIT 6`, [l, l, l, l, l]),
+    rows<Service>('SELECT id, type, name, slug FROM services WHERE is_active=1 AND (name LIKE ? OR short_desc LIKE ?) ORDER BY sort_order LIMIT 4', [l, l]),
+  ]);
+  return { products, services };
+}
+export function getCards(ids: number[]): Promise<Card[]> {
+  return ids.length ? rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND id IN (${ids.map(() => '?').join(',')})`, ids) : Promise.resolve([]);
+}
+export const getOrder = async (token: string) => (/^[a-f0-9]{32}$/.test(token) ? row<Order>('SELECT * FROM orders WHERE token=?', [token]) : null);
+export const getOrderItems = (id: number) =>
+  rows<OrderItem>("SELECT i.*, p.image, (COALESCE(p.file_path,'')<>'' OR COALESCE(p.file_link,'')<>'') AS ready FROM order_items i LEFT JOIN products p ON p.id=i.product_id WHERE i.order_id=? ORDER BY i.id", [id]);
