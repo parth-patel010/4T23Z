@@ -1,6 +1,10 @@
+import { setDefaultResultOrder } from 'node:dns';
 import 'server-only';
 import mysql, { type Pool, type PoolConnection, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
 import { connection } from 'next/server';
+
+// Prefer IPv4: hosts such as Hostinger allow remote access by address, and home IPv6 addresses change often
+setDefaultResultOrder('ipv4first');
 
 type Param = string | number | null;
 type Conn = Pool | PoolConnection;

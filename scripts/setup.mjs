@@ -1,10 +1,13 @@
 // Creates the database, tables, sample content and your admin login.  Run: npm run setup
 // Safe to run again: it never overwrites existing content.
 import { randomBytes, scryptSync } from 'node:crypto';
+import { setDefaultResultOrder } from 'node:dns';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import mysql from 'mysql2/promise';
 
+// Prefer IPv4: hosts such as Hostinger allow remote access by address, and home IPv6 addresses change often
+setDefaultResultOrder('ipv4first');
 const root = new URL('..', import.meta.url);
 try { process.loadEnvFile(new URL('.env', root)); } catch { /* the values may already be set on the server */ }
 const { DB_HOST = 'localhost', DB_PORT = '3306', DB_NAME, DB_USER, DB_PASSWORD = '', DB_SSL } = process.env;
