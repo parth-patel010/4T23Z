@@ -2,7 +2,7 @@
 SET NAMES utf8mb4;
 
 INSERT INTO settings (skey, svalue) VALUES
-('shop_name','Garg Online'),
+('shop_name','Garg Online'),('legal_name',''),('owner',''),('website',''),
 ('tagline','Digital products & services'),
 ('announcement','Pay by UPI. Download as soon as your payment is confirmed.'),
 ('phone',''),('whatsapp',''),('email',''),('address',''),('hours','Mon to Sat, 10 am to 8 pm'),
@@ -60,7 +60,7 @@ INSERT INTO faqs (question,answer,sort_order) VALUES
 ('Do you deliver accessories to my city?','Accessories are sent by courier. The delivery charge is shown at checkout before you order.',5);
 
 INSERT INTO pages (title,slug,body,sort_order) VALUES
-('About us','about','Garg Online is a digital service centre. We sell ready-to-print design templates, simple business software and printing supplies, and we help people with websites, printing and everyday documents.\n\n## What we do\n- Software and digital tools\n- Products and accessories\n- Printing services\n- Graphic designing\n- Website development\n\n## How we work\nYou tell us what you need, we confirm the price before starting, and you can follow the status online with your booking number.',1),
-('Privacy policy','privacy-policy','This is a starting draft. Please review it before your website goes live.\n\n## What we collect\nYour name, mobile number and the details you type when you order or book a service.\n\n## Why we collect it\nTo complete your order, contact you about it and show you its status.\n\n## What we never ask for\nWe never ask for your OTP, UPI PIN or card number on this website.',2),
-('Refund policy','refund-policy','This is a starting draft. Please review it before your website goes live.\n\n## Digital files\nIf a file does not open or does not match its description, contact us and we will replace it or return your money.\n\n## Accessories\nTell us within 7 days of delivery if an item is damaged or wrong.\n\n## Services\nYou can cancel a booking before work starts.',3),
-('Terms of use','terms','This is a starting draft. Please review it before your website goes live.\n\n## Using templates\nYou may use purchased templates for your own work and for your customers\' print jobs. You may not resell or share the original files.\n\n## Document services\nWe help you fill and submit forms. Approval is decided by the department concerned.',4);
+('About Us','about','Garg Online is a digital service centre. We sell ready-to-print design templates, simple business software and printing supplies, and we help people with websites, printing and everyday documents.\n\n## What we do\n- Software and digital tools\n- Products and accessories\n- Printing services\n- Graphic designing\n- Website development\n\n## How we work\nYou tell us what you need, we confirm the price before starting, and you can follow the status online with your booking number.',1),
+('Privacy Policy','privacy-policy','## What we collect\nYour name, mobile number and the details you type when you order or book a service.\n\n## Why we collect it\nTo complete your order, contact you about it and show you its status.\n\n## What we never ask for\nWe never ask for your OTP, UPI PIN or card number on this website.',2),
+('Refund & Cancellation Policy','refund-policy','## Digital files\nIf a file does not open or does not match its description, contact us and we will replace it or return your money.\n\n## Accessories\nTell us within 7 days of delivery if an item is damaged or wrong.\n\n## Cancellation\nYou can cancel a service booking before work starts.',3),
+('Terms & Conditions','terms','## Using templates\nYou may use purchased templates for your own work and for your customers\' print jobs. You may not resell or share the original files.\n\n## Document services\nWe help you fill and submit forms. Approval is decided by the department concerned.',4);

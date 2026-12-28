@@ -2,7 +2,7 @@ import { ViewTransition, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { money, off } from '@/lib/shared';
-import type { Card, Review } from '@/lib/types';
+import type { Card, Review, Settings } from '@/lib/types';
 import { CardButtons } from './Cart';
 
 /** Wraps every page so that moving between pages is animated. */
@@ -35,6 +35,22 @@ export const ReviewCard = ({ r }: { r: Review }) => (
   <figure><Stars n={r.rating} /><blockquote>{r.body}</blockquote><figcaption><b>{r.name}</b>{[r.place, r.product].filter(Boolean).join(', ')}</figcaption></figure>
 );
 /** Plain text to paragraphs: "## " makes a heading, "- " makes a list. No HTML is accepted. */
+/** Who runs the shop. Payment companies look for this on the footer, contact and policy pages. */
+export function Business({ s, short = false }: { s: Settings; short?: boolean }) {
+  const phone = s.phone || s.whatsapp;
+  const link = /^https?:\/\//i.test(s.website ?? '');
+  return (
+    <dl className="biz">
+      <div className="biz-name"><dt>Business name</dt><dd>{s.legal_name || s.shop_name || 'Garg Online'}</dd></div>
+      {s.owner && <div><dt>Owned &amp; Operated by</dt><dd><b>{s.owner}</b></dd></div>}
+      {s.website && <div><dt>Website</dt><dd>{link ? <a href={s.website}>{s.website}</a> : s.website}</dd></div>}
+      {!short && s.address && <div><dt>Business Address</dt><dd>{s.address}</dd></div>}
+      {!short && s.email && <div><dt>Email</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd></div>}
+      {!short && phone && <div><dt>Contact</dt><dd><a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></dd></div>}
+    </dl>
+  );
+}
+
 export function Rich({ text }: { text: string }) {
   const out: ReactNode[] = [];
   let para: string[] = [], list: string[] = [];

@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Business } from '@/components/bits';
 import { CartDrawer } from '@/components/Cart';
 import { Dock, Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { ShopProvider } from '@/components/ShopProvider';
 import { getCategories, getPages, getSettings } from '@/lib/data';
 import { fonts } from '@/lib/fonts';
+import { SITE_URL } from '@/lib/site';
 import { SERVICE_TYPES } from '@/lib/shared';
 import './style.css';
 
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = s.shop_name || 'Garg Online';
   const description = `Design templates, software, printing, websites, accessories and document help from ${name}.`;
   return {
-    metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+    metadataBase: new URL(SITE_URL),
     title: { default: `${name} | ${s.tagline}`, template: `%s | ${name}` },
     description,
     openGraph: { siteName: name, type: 'website', locale: 'en_IN', images: ['/img/share.jpg'] },
@@ -44,9 +46,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
               </div>
               <div><h2>Shop</h2>{cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}<Link href="/tools">Free tools</Link></div>
               <div><h2>Services</h2>{Object.entries(SERVICE_TYPES).map(([k, t]) => <Link key={k} href={`/services#${k}`}>{t.label}</Link>)}</div>
-              <div><h2>Help</h2><Link href="/track">Track order or booking</Link><Link href="/contact">Contact</Link>{pages.map((p) => <Link key={p.id} href={`/page/${p.slug}`}>{p.title}</Link>)}</div>
+              <div><h2>Help</h2><Link href="/track">Track order or booking</Link><Link href="/contact">Contact Us</Link>{pages.map((p) => <Link key={p.id} href={`/page/${p.slug}`}>{p.title}</Link>)}</div>
             </div>
-            <div className="wrap foot-end">© {new Date().getFullYear()} {shop}</div>
+            <div className="wrap foot-end"><Business s={s} /><p>© {new Date().getFullYear()} {s.legal_name || shop}. All Rights Reserved.</p></div>
           </footer>
           <Dock />
           <CartDrawer />
