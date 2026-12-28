@@ -39,6 +39,8 @@ const [[{ n: admins }]] = await db.query('SELECT COUNT(*) AS n FROM admins');
 if (admins) console.log('An admin login already exists');
 else {
   let { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: pw } = process.env;
+  // Some hosts close a connection that is idle for 20 seconds, so do not hold one open while you type
+  await db.end();
   if (!name || !email || !pw) {
     if (!process.stdin.isTTY) stop('Run this in a terminal, or set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD.');
     const io = createInterface({ input: process.stdin, output: process.stdout });
@@ -50,6 +52,7 @@ else {
   }
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) stop('Please give a name and a valid email.');
   if (pw.length < 8) stop('The password needs 8 characters or more. Run npm run setup again.');
+  db = await mysql.createConnection({ ...base, database: DB_NAME });
   const salt = randomBytes(16);
   const hash = `${salt.toString('hex')}:${scryptSync(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')}`;
   await db.execute('INSERT INTO admins (name, email, password_hash) VALUES (?, ?, ?)', [name, email.toLowerCase(), hash]);
