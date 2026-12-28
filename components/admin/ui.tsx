@@ -80,15 +80,39 @@ export function Switch({ table, id, on, field = 'is_active', label }: { table: s
   return <button type="button" role="switch" className="switch" aria-checked={v} aria-label={label} onClick={async () => { setV(!v); try { const r = await toggle(table, id, field); if (r.error) { setV(v); say(r.error, true); } } catch { setV(v); say('Could not save. Try again.', true); } }} />;
 }
 
-/** Sends the file straight to the server with a progress bar. */
+/** Large photos are made smaller first: the shop shows 1600 px at most, and some hosts refuse uploads over 4 MB. */
+async function shrink(f: File): Promise<Blob> {
+  if (f.size < 3_000_000) return f;
+  try {
+    const b = await createImageBitmap(f);
+    const s = Math.min(1, 2000 / Math.max(b.width, b.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(b.width * s); c.height = Math.round(b.height * s);
+    c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
+    b.close();
+    // Browsers that cannot write WebP give a PNG, which keeps see-through areas but can be large
+    const as = (t: string) => new Promise<Blob | null>((ok) => c.toBlob(ok, t, 0.9));
+    const w = await as('image/webp');
+    return (w && w.size < 4_000_000 ? w : await as('image/jpeg')) ?? f;
+  } catch { return f; } // the server explains what is wrong with it
+}
+/** Uploads with a progress bar. Pictures go to the site, which re-saves them; product files go straight to where they are kept. */
 export function useUpload(kind: 'image' | 'file') {
   const [pct, setPct] = useState(-1);
-  const up = (f: File) => new Promise<string | null>((ok) => {
+  const up = async (f: File) => {
+    let to: { url?: string; path?: string; error?: string } = {};
+    if (kind === 'file') {
+      try { to = await (await fetch('/admin/api/upload?kind=file&where=1', { method: 'POST' })).json(); } catch { to.error = 'The upload did not start. Check your internet.'; }
+      if (to.error) { say(to.error, true); return null; }
+    }
+    return send(kind === 'image' ? await shrink(f) : f, to);
+  };
+  const send = (f: Blob, to: { url?: string; path?: string }) => new Promise<string | null>((ok) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `/admin/api/upload?kind=${kind}`);
+    x.open(to.url ? 'PUT' : 'POST', to.url ?? `/admin/api/upload?kind=${kind}`);
     x.upload.onprogress = (ev) => setPct(Math.round((ev.loaded / ev.total) * 100));
     const end = (p: string | null, msg?: string) => { setPct(-1); if (msg) say(msg, true); ok(p); };
-    x.onload = () => { try { const r = JSON.parse(x.responseText) as { path?: string; error?: string }; end(r.path ?? null, r.error); } catch { end(null, 'The upload did not finish. The file may be too big for your server.'); } };
+    x.onload = () => { try { const r = JSON.parse(x.responseText) as { path?: string; error?: string }; end(r.error ? null : to.path ?? r.path ?? null, r.error); } catch { end(null, 'The upload did not finish. The file may be too big for your server.'); } };
     x.onerror = () => end(null, 'The upload stopped. Check your internet.');
     x.setRequestHeader('Content-Type', 'application/octet-stream');
     setPct(0);

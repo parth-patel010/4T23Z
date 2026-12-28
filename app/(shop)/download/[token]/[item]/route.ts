@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { row, run } from '@/lib/db';
+import { hasFile, remote, signedUrl } from '@/lib/media';
 
 /** Paid files. The location is private; only the order's own token opens it, and only after payment. */
 export async function GET(_: Request, { params }: { params: Promise<{ token: string; item: string }> }) {
@@ -15,7 +16,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   );
   if (!f) return no();
   const done = () => run('UPDATE order_items SET downloads=downloads+1 WHERE id=?', [f.id]);
-  if (/^[a-f0-9]{32}$/.test(f.file_path)) {
+  const stored = /^[a-f0-9]{32}$/.test(f.file_path);
+  if (remote && stored && (await hasFile(f.file_path))) {
+    await done();
+    // Works for 10 minutes. The order page makes a new link each time.
+    return new Response(null, { status: 302, headers: { Location: signedUrl('GET', `/f/${f.file_path}`, 600, f.file_name || 'download'), 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } });
+  }
+  if (!remote && stored) {
     const file = path.join(process.cwd(), 'storage', 'files', f.file_path);
     const info = await stat(file).catch(() => null);
     if (info) {

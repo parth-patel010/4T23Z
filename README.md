@@ -30,14 +30,26 @@ You need Node.js 20.9 or newer, and MySQL 5.7 or MariaDB 10.3 or newer.
 
 ## Put it online
 
-The site needs hosting that runs Node.js and keeps files on disk, such as a VPS or a Node.js hosting plan. Hosts that clear the disk on each deploy will lose uploaded pictures and product files.
+The site needs hosting that runs Node.js. Vercel and other hosts that do not keep files on disk also need an upload server (see below).
 
 1. Set the values from `.env.example` on the server. `SITE_URL` must be your live address, and it must be set before the build.
 2. Run `npm ci`, `npm run setup`, `npm run build` and `npm run start`.
 3. Use HTTPS.
-4. Back up the MySQL database and the `storage/` folder together.
+4. Back up the MySQL database and the uploads together. Uploads are in `storage/`, or on the upload server if you use one.
 
 If the site runs behind Nginx or another proxy, allow uploads up to 500 MB (`client_max_body_size 500m;`) or as large as your biggest product file.
+
+### Keeping uploads on another server
+
+`media-server/` is a small service that keeps product pictures and paid files on an Ubuntu or Debian server that already runs nginx. Copy the folder to that server and run this as root, with a server name that already points there:
+
+```bash
+bash install.sh uploads.example.com
+```
+
+It adds its own service, nginx site and Let's Encrypt certificate, and leaves other sites alone. It prints `MEDIA_URL` and `MEDIA_KEY`. Set both where the website runs, then deploy again. You can run it again to update; the key and the uploads are kept.
+
+Pictures are public. Product files open only through signed links that last 10 minutes, which the site makes after payment is confirmed. Files uploaded before the switch stay in `storage/`, so upload them again.
 
 ### Using a Hostinger database from another server
 
@@ -51,6 +63,7 @@ Open **Databases, Remote MySQL** in hPanel and allow the IP address of the compu
 | `app/admin` | Admin panel |
 | `components` | Shared interface parts |
 | `lib` | Database, sign-in, uploads and shared code |
+| `media-server` | Optional upload server |
 | `database` | Tables and sample content |
 | `storage` | Uploaded pictures and private product files (not in Git) |
 
