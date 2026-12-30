@@ -22,6 +22,11 @@ export const TOOLS: Record<string, { name: string; icon: IconName; text: string 
   pan: { name: 'PAN photo and signature', icon: 'pen', text: 'Photo and signature at the size PAN forms use' },
 };
 
+/** Icons an admin can give a category. */
+export const CAT_ICONS = { pen: 'Design', code: 'Software', box: 'Products', gift: 'Gift', mug: 'Mug', card: 'ID card', image: 'Photo', shirt: 'T-shirt', print: 'Printing', doc: 'Documents', globe: 'Website', star: 'Star', tool: 'Tools', grid: 'Other' } satisfies Partial<Record<IconName, string>>;
+const GUESS: [RegExp, keyof typeof CAT_ICONS][] = [[/mug|cup/i, 'mug'], [/gift/i, 'gift'], [/shirt|cloth/i, 'shirt'], [/software|digital|app\b/i, 'code'], [/\bid\b|card/i, 'card'], [/photo|frame|image/i, 'image'], [/design|template|logo/i, 'pen'], [/access|product|suppl/i, 'box'], [/print/i, 'print'], [/web/i, 'globe'], [/form|doc/i, 'doc']];
+export const catIcon = (c: { icon: string; name: string }): IconName => (Object.hasOwn(CAT_ICONS, c.icon) ? (c.icon as IconName) : GUESS.find(([r]) => r.test(c.name))?.[1] ?? 'grid');
+
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const inr2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const money = (n: number) => '₹' + (Number.isInteger(n) ? inr : inr2).format(n);

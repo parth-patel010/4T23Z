@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (!req.body) return fail('The file is empty.', 400);
   if (Number(req.headers.get('content-length') ?? 0) > max) return fail(big, 413);
   try {
-    return Response.json({ path: image ? await saveImage(req.body) : await saveFile(req.body) });
+    return Response.json({ path: image ? await saveImage(req.body, q.has('large') ? 2800 : 1600) : await saveFile(req.body) });
   } catch (x) {
     if (x instanceof TooBig) return fail(big, 413);
     if (x instanceof BadPicture) return fail('This picture could not be read. Use JPG, PNG or WebP.', 400);

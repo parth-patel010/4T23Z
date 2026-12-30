@@ -4,6 +4,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: import.meta.dirname },
   serverExternalPackages: ['mysql2', 'sharp'],
+  // The download route reads these pictures itself
+  outputFileTracingIncludes: { '/csc-special/[id]': ['./public/img/csc/*'] },
   images: { minimumCacheTTL: 2678400 },
   experimental: { staleTimes: { dynamic: 30 } },
   async headers() {

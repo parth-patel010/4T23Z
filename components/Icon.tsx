@@ -40,6 +40,12 @@ const paths = {
   instagram: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5h.01"/>',
   facebook: '<path d="M14.5 8.5H17V5h-2.5C12 5 11 6.5 11 8.5V11H8.5v3.5H11V21h3.5v-6.5H17l.5-3.5h-3V9c0-.3.2-.5.5-.5z"/>',
   youtube: '<rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
+  gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10.5 3 8 3a2 2 0 0 0 0 4zM12 7s1.5-4 4-4a2 2 0 0 1 0 4z"/>',
+  mug: '<path d="M4 7h12v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM16 10h2.5a2.5 2.5 0 0 1 0 5H16M8 2.5v2M12 2.5v2"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.3-1.5 1.5-2 3-2s2.7.5 3 2M14.5 10h3.5M14.5 14h3.5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 15c2.2.7 3.5 2.5 3.5 5"/>',
+  spark: '<path d="m11 4 1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/>',
+  shirt: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0"/>',
   spin: '<path d="M12 3a9 9 0 1 0 9 9"/>',
 } as const;
 

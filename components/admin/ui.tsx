@@ -23,7 +23,7 @@ export function Toasts() {
 
 const NAV: [string, string, IconName, ('orders' | 'bookings' | 'messages' | 'reviews')?][][] = [
   [['/admin', 'Dashboard', 'home'], ['/admin/orders', 'Orders', 'cart', 'orders'], ['/admin/bookings', 'Bookings', 'clock', 'bookings'], ['/admin/messages', 'Messages', 'chat', 'messages']],
-  [['/admin/products', 'Products', 'box'], ['/admin/categories', 'Categories', 'grid'], ['/admin/services', 'Services', 'pen'], ['/admin/reviews', 'Reviews', 'star', 'reviews']],
+  [['/admin/products', 'Products', 'box'], ['/admin/categories', 'Categories', 'grid'], ['/admin/specials', 'CSC Special', 'spark'], ['/admin/services', 'Services', 'pen'], ['/admin/reviews', 'Reviews', 'star', 'reviews']],
   [['/admin/slides', 'Home slides', 'image'], ['/admin/faqs', 'Questions', 'help'], ['/admin/pages', 'Pages', 'doc'], ['/admin/settings', 'Settings', 'gear']],
 ];
 export function Shell({ name, counts, children }: { name: string; counts: Record<string, number>; children: ReactNode }) {
@@ -81,11 +81,11 @@ export function Switch({ table, id, on, field = 'is_active', label }: { table: s
 }
 
 /** Large photos are made smaller first: the shop shows 1600 px at most, and some hosts refuse uploads over 4 MB. */
-async function shrink(f: File): Promise<Blob> {
+async function shrink(f: File, side: number): Promise<Blob> {
   if (f.size < 3_000_000) return f;
   try {
     const b = await createImageBitmap(f);
-    const s = Math.min(1, 2000 / Math.max(b.width, b.height));
+    const s = Math.min(1, side / Math.max(b.width, b.height));
     const c = document.createElement('canvas');
     c.width = Math.round(b.width * s); c.height = Math.round(b.height * s);
     c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
@@ -97,7 +97,7 @@ async function shrink(f: File): Promise<Blob> {
   } catch { return f; } // the server explains what is wrong with it
 }
 /** Uploads with a progress bar. Pictures go to the site, which re-saves them; product files go straight to where they are kept. */
-export function useUpload(kind: 'image' | 'file') {
+export function useUpload(kind: 'image' | 'file', large = false) {
   const [pct, setPct] = useState(-1);
   const up = async (f: File) => {
     let to: { url?: string; path?: string; error?: string } = {};
@@ -105,11 +105,11 @@ export function useUpload(kind: 'image' | 'file') {
       try { to = await (await fetch('/admin/api/upload?kind=file&where=1', { method: 'POST' })).json(); } catch { to.error = 'The upload did not start. Check your internet.'; }
       if (to.error) { say(to.error, true); return null; }
     }
-    return send(kind === 'image' ? await shrink(f) : f, to);
+    return send(kind === 'image' ? await shrink(f, large ? 2800 : 2000) : f, to);
   };
   const send = (f: Blob, to: { url?: string; path?: string }) => new Promise<string | null>((ok) => {
     const x = new XMLHttpRequest();
-    x.open(to.url ? 'PUT' : 'POST', to.url ?? `/admin/api/upload?kind=${kind}`);
+    x.open(to.url ? 'PUT' : 'POST', to.url ?? `/admin/api/upload?kind=${kind}${large ? '&large=1' : ''}`);
     x.upload.onprogress = (ev) => setPct(Math.round((ev.loaded / ev.total) * 100));
     const end = (p: string | null, msg?: string) => { setPct(-1); if (msg) say(msg, true); ok(p); };
     x.onload = () => { try { const r = JSON.parse(x.responseText) as { path?: string; error?: string }; end(r.error ? null : to.path ?? r.path ?? null, r.error); } catch { end(null, 'The upload did not finish. The file may be too big for your server.'); } };
@@ -130,9 +130,9 @@ export function Drop({ label, sub, accept, busy, pct, onFile, many = false }: { 
     </label>
   );
 }
-export function ImageField({ name, start, onChange, hint, tall = false }: { name: string; start: string; onChange?: (p: string) => void; hint?: string; tall?: boolean }) {
+export function ImageField({ name, start, onChange, hint, tall = false, large = false }: { name: string; start: string; onChange?: (p: string) => void; hint?: string; tall?: boolean; large?: boolean }) {
   const [src, setSrc] = useState(start);
-  const { pct, busy, up } = useUpload('image');
+  const { pct, busy, up } = useUpload('image', large);
   const set = (p: string) => { setSrc(p); onChange?.(p); };
   return (
     <div className={`imgf${tall ? ' tall' : ''}`}>

@@ -22,11 +22,11 @@ const limit = (max: number) => {
   return new Transform({ transform(chunk: Buffer, _, next) { n += chunk.length; if (n > max) next(new TooBig()); else next(null, chunk); } });
 };
 /** Decoding and saving again removes anything hidden in the picture, and its location data. */
-export async function saveImage(body: ReadableStream): Promise<string> {
+export async function saveImage(body: ReadableStream, side = 1600): Promise<string> {
   const parts: Buffer[] = [];
   for await (const c of Readable.fromWeb(body as Parameters<typeof Readable.fromWeb>[0]).pipe(limit(MAX_IMAGE))) parts.push(c as Buffer);
   const name = randomBytes(12).toString('hex') + '.webp';
-  const pic = await sharp(Buffer.concat(parts), { limitInputPixels: 60_000_000 }).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 84 }).toBuffer().catch(() => { throw new BadPicture(); });
+  const pic = await sharp(Buffer.concat(parts), { limitInputPixels: 60_000_000 }).rotate().resize(side, side, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 84 }).toBuffer().catch(() => { throw new BadPicture(); });
   if (remote) await putPicture(name, pic);
   else { await mkdir(dir('uploads'), { recursive: true }); await writeFile(path.join(dir('uploads'), name), pic); }
   return '/uploads/' + name;

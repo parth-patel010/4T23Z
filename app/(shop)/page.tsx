@@ -2,24 +2,40 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageShell, ProductCard, ReviewCard } from '@/components/bits';
 import { BookingForm } from '@/components/forms';
-import { Icon, type IconName } from '@/components/Icon';
+import { CatPic } from '@/components/CatPic';
+import { Icon } from '@/components/Icon';
+import { LiveNumber } from '@/components/Live';
+import { Specials } from '@/components/Specials';
 import { Chat, FilterGrid, Hero } from '@/components/widgets';
-import { getCategories, getFaqs, getHomeProducts, getReviews, getServices, getSlides } from '@/lib/data';
+import { getCategories, getFaqs, getHomeProducts, getReviews, getServices, getSlides, getSpecials, getStats } from '@/lib/data';
 import { today } from '@/lib/today';
 import { money, SERVICE_TYPES, TOOLS } from '@/lib/shared';
 import type { ServiceType } from '@/lib/types';
 
-const LINES: [string, IconName, string][] = [
-  ['/shop?cat=software-tools', 'code', 'Software & digital tools'], ['/shop?cat=accessories', 'box', 'Products & accessories'], ['/services#printing', 'print', 'Printing services'],
-  ['/services#graphic', 'pen', 'Graphic designing'], ['/services#website', 'globe', 'Website development'], ['/services#document', 'doc', 'Document help'],
-];
+const num = (n: number) => n.toLocaleString('en-IN');
 
 export default async function Home() {
-  const [slides, cats, products, services, reviews, faqs] = await Promise.all([getSlides(), getCategories(), getHomeProducts(), getServices(), getReviews(), getFaqs()]);
+  const [slides, cats, products, services, reviews, faqs, specials, st] = await Promise.all([getSlides(), getCategories(), getHomeProducts(), getServices(), getReviews(), getFaqs(), getSpecials(), getStats()]);
   return (
     <PageShell>
       {slides.length > 0 && <Hero slides={slides} />}
-      <nav className="lines" aria-label="What we do"><div className="wrap">{LINES.map(([u, i, t]) => <Link key={u} href={u}><Icon n={i} s={34} /><span>{t}</span></Link>)}</div></nav>
+      {/* Totals of customers and visits appear once they are big enough to mean something */}
+      <section className="stats" aria-label="Garg Online in numbers">
+        <p className="on"><i /><b><LiveNumber k="live" start={Math.max(1, st.live)} /></b><span>live on the website</span></p>
+        {st.customers >= 10 && <p><Icon n="users" s={28} /><b>{num(st.customers)}</b><span>happy customers</span></p>}
+        {st.reviews > 0 && <p><Icon n="star" s={28} /><b>{st.rating.toFixed(1)}/5</b><span>from {num(st.reviews)} {st.reviews === 1 ? 'review' : 'reviews'}</span></p>}
+        {st.visits >= 100 && <p><Icon n="eye" s={28} /><b><LiveNumber k="visits" start={st.visits} /></b><span>website visits</span></p>}
+        <p><Icon n="box" s={28} /><b>{num(st.products)}</b><span>products ready</span></p>
+        <p><Icon n="check" s={28} /><b>{num(services.length)}</b><span>services available</span></p>
+      </section>
+
+      <nav className="band cats" aria-label="Categories"><div className="wrap">
+        <h2>Choose a category</h2>
+        <div className="cat-row">
+          {cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}><i><CatPic c={c} s={38} /></i><span>{c.name}</span></Link>)}
+          {(Object.keys(SERVICE_TYPES) as ServiceType[]).map((k) => <Link key={k} href={`/services#${k}`}><i><Icon n={SERVICE_TYPES[k].icon} s={38} /></i><span>{SERVICE_TYPES[k].label}</span></Link>)}
+        </div>
+      </div></nav>
 
       <section className="band" id="products"><div className="wrap">
         <FilterGrid title="Ready to print, ready to use" cats={cats.filter((c) => c.n)} cards={products.map((p) => ({ id: p.id, cat: p.category_id, node: <ProductCard p={p} /> }))} />
@@ -39,6 +55,11 @@ export default async function Home() {
           );
         })}</div>
       </div></section>
+
+      {specials.length > 0 && <section className="band"><div className="wrap">
+        <div className="head"><div><h2>CSC Special</h2><p>Free posters for your shop wall and WhatsApp status.</p></div><Link className="btn ghost" href="/csc-special" prefetch>See all <Icon n="right" s={20} /></Link></div>
+        <Specials list={specials.slice(0, 4)} bare />
+      </div></section>}
 
       <section className="band blue"><div className="wrap">
         <div className="head"><h2>Book a service in one minute</h2><ol className="steps"><li>Choose a service</li><li>Fill the details</li><li>We confirm the price</li><li>Track it online</li></ol></div>

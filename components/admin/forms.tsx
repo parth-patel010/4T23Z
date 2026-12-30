@@ -81,7 +81,7 @@ export function EntityForm({ kind, e: d, v, view }: { kind: string; e: Entity; v
         {d.fields.map((x) => {
           const val = String(v?.[x.key] ?? (x.type === 'money' ? 0 : '')), c = `f${x.full ? ' full' : ''}`, foot = <>{x.hint && x.type !== 'image' && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></>;
           if (x.type === 'show') return val ? <div className={c} key={x.key}>{x.label}<p className="show">{val}</p></div> : null;
-          if (x.type === 'image') return <div className={c} key={x.key}>{x.label}<ImageField name={x.key} start={val} hint={x.hint} tall onChange={() => dirty(true)} />{foot}</div>;
+          if (x.type === 'image') return <div className={c} key={x.key}>{x.label}<ImageField name={x.key} start={val} hint={x.hint} large={x.large} tall onChange={() => dirty(true)} />{foot}</div>;
           return <label className={c} key={x.key}>{x.label}{x.type === 'area' ? <textarea name={x.key} defaultValue={val} rows={x.rows} maxLength={x.max} /> : x.type === 'select' ? <select name={x.key} defaultValue={val || x.options![0][0]}>{x.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : <input name={x.key} defaultValue={val} maxLength={x.max} inputMode={x.type === 'money' ? 'decimal' : undefined} lang={x.key === 'hindi' ? 'hi' : undefined} />}{foot}</label>;
         })}
         <label className="f">Position<input name="sort_order" inputMode="numeric" defaultValue={Number(v?.sort_order ?? 0)} /><span className="fh">Smaller numbers come first.</span><Err t={err?.sort_order} /></label>
@@ -124,7 +124,7 @@ export function SettingsForm({ s }: { s: Settings }) {
   return (
     <form method="post" className="edit one" onSubmit={f.onSubmit} onChange={() => dirty(true)} noValidate>
       {SETTINGS.map((g) => <section className="box fgrid" key={g.title}><h2>{g.title}</h2>{g.note && <p className="fh full">{g.note}</p>}
-        {g.fields.map((x) => x.kind === 'color' ? <ColorField key={x.key} x={x} start={s[x.key] ?? ''} onChange={() => dirty(true)} /> : <label className={`f${x.area ? ' full' : ''}`} key={x.key}>{x.label}{x.area ? <textarea name={x.key} rows={3} maxLength={600} defaultValue={s[x.key]} /> : <input name={x.key} placeholder={x.start} id={`s-${x.key}`} maxLength={255} defaultValue={s[x.key]} inputMode={x.kind === 'phone' ? 'tel' : x.kind === 'money' ? 'decimal' : undefined} autoCapitalize={x.kind ? 'off' : undefined} spellCheck={!x.kind} />}{x.hint && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></label>)}</section>)}
+        {g.fields.map((x) => x.kind === 'color' ? <ColorField key={x.key} x={x} start={s[x.key] ?? ''} onChange={() => dirty(true)} /> : <label className={`f${x.area ? ' full' : ''}`} key={x.key}>{x.label}{x.area ? <textarea name={x.key} rows={3} maxLength={600} defaultValue={s[x.key]} /> : <input name={x.key} placeholder={x.start} id={`s-${x.key}`} maxLength={255} defaultValue={s[x.key]} inputMode={x.kind === 'phone' ? 'tel' : x.kind === 'money' ? 'decimal' : x.kind === 'count' ? 'numeric' : undefined} autoCapitalize={x.kind ? 'off' : undefined} spellCheck={!x.kind} />}{x.hint && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></label>)}</section>)}
       <div className="save"><Go busy={f.busy} className="btn">Save settings</Go></div></form>
   );
 }

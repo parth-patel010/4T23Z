@@ -1,13 +1,13 @@
 import 'server-only';
 import { memo, row, rows } from './db';
-import type { Card, Category, Faq, Order, OrderItem, Page, Product, Review, Service, Settings, Slide } from './types';
+import type { Card, Category, Faq, Order, OrderItem, Page, Product, Review, Service, Settings, Slide, Special, Stats } from './types';
 
 const CARD = 'id, category_id, kind, name, name_hi, slug, format, mrp, price, stock, image';
 
 export const getSettings = () =>
   memo<Settings>('settings', async () => Object.fromEntries((await rows<{ skey: string; svalue: string | null }>('SELECT skey, svalue FROM settings')).map((r) => [r.skey, r.svalue ?? ''])));
 export const getCategories = () =>
-  memo('categories', () => rows<Category>('SELECT c.id, c.name, c.slug, c.tagline, COUNT(p.id) AS n FROM categories c LEFT JOIN products p ON p.category_id=c.id AND p.is_active=1 WHERE c.is_active=1 GROUP BY c.id ORDER BY c.sort_order, c.id'));
+  memo('categories', () => rows<Category>('SELECT c.id, c.name, c.slug, c.tagline, c.icon, c.image, COUNT(p.id) AS n FROM categories c LEFT JOIN products p ON p.category_id=c.id AND p.is_active=1 WHERE c.is_active=1 GROUP BY c.id ORDER BY c.sort_order, c.id'));
 export const getServices = () => memo('services', () => rows<Service>('SELECT id, type, name, slug, short_desc, price_from, ask_label FROM services WHERE is_active=1 ORDER BY sort_order, id'));
 export const getSlides = () => memo('slides', () => rows<Slide>('SELECT id, title, hindi, subtitle, button_text, button_url, image FROM slides WHERE is_active=1 ORDER BY sort_order, id'));
 export const getFaqs = () => memo('faqs', () => rows<Faq>('SELECT id, question, answer FROM faqs WHERE is_active=1 ORDER BY sort_order, id'));
@@ -18,6 +18,17 @@ export const getPictures = (id: number) => memo(`pics:${id}`, async () => (await
 export const getRelated = (p: Product) => memo(`rel:${p.id}`, () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND id<>? ORDER BY (category_id <=> ?) DESC, is_featured DESC, sort_order LIMIT 4`, [p.id, p.category_id]));
 export const getReviews = (product = 0) =>
   memo(`rev:${product}`, () => rows<Review>(`SELECT r.id, r.name, r.place, r.rating, r.body, r.created_at, p.name AS product FROM reviews r LEFT JOIN products p ON p.id=r.product_id WHERE r.is_active=1 ${product ? 'AND r.product_id=?' : ''} ORDER BY r.sort_order, r.id DESC LIMIT ${product ? 20 : 9}`, product ? [product] : []));
+
+export const getSpecials = () => memo('specials', () => rows<Special>('SELECT id, title, title_hi, topic, image, downloads FROM specials WHERE is_active=1 ORDER BY sort_order, id DESC'));
+/** Real numbers only. An open page reports every 45 seconds, so a visitor counts as live for 2 minutes. */
+export const LIVE = 'SELECT COUNT(*) FROM visits WHERE seen_at > NOW() - INTERVAL 2 MINUTE';
+export const getStats = () =>
+  memo('stats', async (): Promise<Stats> => {
+    const [r, s] = await Promise.all([row<Record<keyof Stats, number | null>>(`SELECT (${LIVE}) AS live, (SELECT COUNT(*) FROM visits) AS visits, (SELECT COUNT(*) FROM products WHERE is_active=1) AS products,
+      (SELECT COUNT(DISTINCT mobile) FROM (SELECT mobile FROM orders WHERE payment_status='paid' UNION ALL SELECT mobile FROM bookings WHERE status='completed') c) AS customers,
+      (SELECT AVG(rating) FROM reviews WHERE is_active=1) AS rating, (SELECT COUNT(*) FROM reviews WHERE is_active=1) AS reviews`), getSettings()]);
+    return { live: Number(r!.live), visits: Number(r!.visits), products: Number(r!.products), customers: Number(r!.customers) + (Number(s.shop_customers) || 0), rating: Number(r!.rating ?? 0), reviews: Number(r!.reviews) };
+  });
 
 export const SORTS = {
   popular: ['Recommended', 'is_featured DESC, sort_order, id'],

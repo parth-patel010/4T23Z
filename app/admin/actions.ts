@@ -70,7 +70,7 @@ export async function saveProduct(f: FormData): Promise<Result & { id?: number }
   return { ok: true, id: pid };
 }
 async function removePicture(p: string) {
-  if (!(await count('SELECT (SELECT COUNT(*) FROM products WHERE image=?) + (SELECT COUNT(*) FROM product_images WHERE path=?) + (SELECT COUNT(*) FROM slides WHERE image=?)', [p, p, p]))) await removeStored(p);
+  if (!(await count('SELECT (SELECT COUNT(*) FROM products WHERE image=?) + (SELECT COUNT(*) FROM product_images WHERE path=?) + (SELECT COUNT(*) FROM slides WHERE image=?) + (SELECT COUNT(*) FROM categories WHERE image=?) + (SELECT COUNT(*) FROM specials WHERE image=?)', [p, p, p, p, p]))) await removeStored(p);
 }
 export async function deleteProduct(id: number): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
@@ -184,6 +184,7 @@ export async function saveSettings(f: FormData): Promise<Result> {
     if (v && s.kind === 'phone') { const m = cleanMobile(v); if (s.key === 'whatsapp' && !m) fields[s.key] = 'Enter a 10-digit mobile number.'; v = m || v; }
     if (v && s.kind === 'upi' && !/^[\w.-]{2,}@[a-z][a-z0-9.]+$/i.test(v)) fields[s.key] = 'This does not look like a UPI ID. Example: name@bank';
     if (s.kind === 'money') { v ||= '0'; if (Number.isNaN(amount(v))) fields[s.key] = 'Enter an amount, for example 60.'; }
+    if (v && s.kind === 'count' && !/^\d{1,8}$/.test(v)) fields[s.key] = 'Enter a whole number, for example 500.';
     if (v && s.kind === 'url' && !/^https?:\/\/\S+$/i.test(v)) fields[s.key] = 'The link should start with https://';
     if (v && s.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) fields[s.key] = 'This email does not look right.';
     if (v && s.kind === 'color' && !isColor(v)) fields[s.key] = 'Choose a colour again.';

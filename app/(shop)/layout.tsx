@@ -6,10 +6,11 @@ import { Business } from '@/components/bits';
 import { BuyPopup } from '@/components/BuyPopup';
 import { CartDrawer } from '@/components/Cart';
 import { Dock, Header } from '@/components/Header';
+import { Ping } from '@/components/Live';
 import { Icon } from '@/components/Icon';
 import { ShopProvider } from '@/components/ShopProvider';
 import { gateway } from '@/lib/cashfree';
-import { getCategories, getPages, getSettings } from '@/lib/data';
+import { getCategories, getPages, getServices, getSettings } from '@/lib/data';
 import { fonts } from '@/lib/fonts';
 import { SITE_URL } from '@/lib/site';
 import { isColor, ORDER_TEXT, SERVICE_TYPES, textOn } from '@/lib/shared';
@@ -33,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const colours = (s: Settings) => Object.fromEntries((['main', 'buy', 'pay', 'wa'] as const).flatMap((k) => { const c = s[`color_${k}`] ?? ''; return isColor(c) ? [[`--b-${k}`, c], [`--t-${k}`, textOn(c)]] : []; })) as CSSProperties;
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const [s, cats, pages] = await Promise.all([getSettings(), getCategories(), getPages()]);
+  const [s, cats, pages, services] = await Promise.all([getSettings(), getCategories(), getPages(), getServices()]);
   const shop = s.shop_name || 'Garg Online';
   return (
     <html lang="en-IN" className={fonts} data-scroll-behavior="smooth">
@@ -41,7 +42,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <a className="skip" href="#main">Skip to content</a>
         <ShopProvider whatsapp={s.whatsapp || s.phone || ''} orderText={s.order_text || ORDER_TEXT} online={gateway} charge={Number(s.delivery_charge) || 0} freeAbove={Number(s.free_delivery_above) || 0}>
           {s.announcement && <p className="announce">{s.announcement}</p>}
-          <Header cats={cats} shop={shop} />
+          <Header cats={cats} docs={services.filter((x) => x.type === 'document')} shop={shop} />
           {children}
           <footer className="foot">
             <div className="wrap foot-grid">
@@ -50,13 +51,14 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 <p>{s.footer_note}</p>
                 <p className="social">{(['instagram', 'facebook', 'youtube'] as const).map((k) => /^https?:\/\//i.test(s[k] ?? '') && <a key={k} href={s[k]} target="_blank" rel="noopener" aria-label={k}><Icon n={k} /></a>)}</p>
               </div>
-              <div><h2>Shop</h2>{cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}<Link href="/tools">Free tools</Link></div>
+              <div><h2>Shop</h2>{cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}<Link href="/csc-special">CSC Special</Link><Link href="/tools">Free tools</Link></div>
               <div><h2>Services</h2>{Object.entries(SERVICE_TYPES).map(([k, t]) => <Link key={k} href={`/services#${k}`}>{t.label}</Link>)}</div>
               <div><h2>Help</h2><Link href="/track">Track order or booking</Link><Link href="/contact">Contact Us</Link>{pages.map((p) => <Link key={p.id} href={`/page/${p.slug}`}>{p.title}</Link>)}</div>
             </div>
             <div className="wrap foot-end"><Business s={s} /><p>© {new Date().getFullYear()} {s.legal_name || shop}. All Rights Reserved.</p></div>
           </footer>
           <Dock />
+          <Ping />
           <CartDrawer />
           <BuyPopup />
         </ShopProvider>

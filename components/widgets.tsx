@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState, ViewTransition, type FormEvent, type ReactNode } from 'react';
 import { safeLink } from '@/lib/shared';
 import type { Category, Slide } from '@/lib/types';
+import { CatPic } from './CatPic';
 import { Icon, type IconName } from './Icon';
 import { useShop } from './ShopProvider';
 
@@ -50,7 +51,7 @@ export function FilterGrid({ cats, cards, title }: { cats: Category[]; title: st
   return (
     <>
       <div className="head"><h2>{title}</h2>
-        <div className="chips" role="group" aria-label="Filter products"><button type="button" aria-pressed={!cat} onClick={() => pick(0)}>All</button>{cats.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.name}</button>)}</div>
+        <div className="chips" role="group" aria-label="Filter products"><button type="button" aria-pressed={!cat} onClick={() => pick(0)}>All</button>{cats.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => pick(c.id)}><CatPic c={c} s={19} />{c.name}</button>)}</div>
       </div>
       <ViewTransition key={shown} enter="swap" exit="swap" default="none"><div className="grid">{cards.filter((c) => !shown || c.cat === shown).map((c) => <div className="cell" key={c.id}>{c.node}</div>)}</div></ViewTransition>
     </>

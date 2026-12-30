@@ -35,8 +35,28 @@ CREATE TABLE IF NOT EXISTS categories (
   name VARCHAR(80) NOT NULL,
   slug VARCHAR(100) NOT NULL UNIQUE,
   tagline VARCHAR(160) NOT NULL DEFAULT '',
+  icon VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Empty = chosen from the name',
+  image VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Shown in place of the icon',
   sort_order INT NOT NULL DEFAULT 0,
   is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS specials (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  title_hi VARCHAR(120) NOT NULL DEFAULT '',
+  topic VARCHAR(40) NOT NULL DEFAULT '' COMMENT 'Becomes a filter button',
+  image VARCHAR(255) NOT NULL DEFAULT '',
+  downloads INT UNSIGNED NOT NULL DEFAULT 0,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS visits (
+  id CHAR(32) PRIMARY KEY COMMENT 'Random, one per visit. Nothing about the person is kept',
+  seen_at DATETIME NOT NULL,
+  KEY seen (seen_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS products (

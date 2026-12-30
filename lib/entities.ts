@@ -1,12 +1,22 @@
 /** Simple lists in the admin. One entry here gives a list page, a form and saving. */
-import { ORDER_TEXT } from './shared';
-export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number };
+import { CAT_ICONS, ORDER_TEXT } from './shared';
+export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number; large?: boolean };
 export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'stars' | 'type' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
 
 export const ENTITIES = {
   categories: {
     title: 'Categories', one: 'category', intro: 'Groups in the shop menu.', name: 'name', col: { key: 'tagline', label: 'Tagline' }, slug: 'categories', on: 'Shown in the shop', order: 'sort_order, id', view: '/shop?cat=',
-    fields: [{ key: 'name', label: 'Name', type: 'text', max: 80, required: true }, { key: 'tagline', label: 'Tagline', type: 'text', max: 160, hint: 'One short line shown in the menu.' }],
+    fields: [{ key: 'name', label: 'Name', type: 'text', max: 80, required: true }, { key: 'tagline', label: 'Tagline', type: 'text', max: 160, hint: 'One short line shown in the menu.' },
+      { key: 'icon', label: 'Icon', type: 'select', options: [['', 'Automatic, from the name'], ...Object.entries(CAT_ICONS)] as [string, string][], hint: 'Shown on the home page and in the menu.' },
+      { key: 'image', label: 'Logo or picture', type: 'image', full: true, hint: 'Optional. Used in place of the icon. A square picture works best.' }],
+  },
+  specials: {
+    title: 'CSC Special', one: 'picture', intro: 'Posters and pictures that visitors can download.', name: 'title', col: { key: 'downloads', label: 'Downloads' }, on: 'Shown on the CSC Special page', order: 'sort_order, id DESC', view: '/csc-special#p',
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', max: 120, required: true }, { key: 'title_hi', label: 'Hindi title', type: 'text', max: 120 },
+      { key: 'topic', label: 'Group', type: 'text', max: 40, hint: 'For example: Shop posters. Pictures with the same group share one filter button.' },
+      { key: 'image', label: 'Picture', type: 'image', required: true, full: true, large: true, hint: 'Upload the largest size you have. Visitors download it as a JPG.' },
+    ],
   },
   services: {
     title: 'Services', one: 'service', intro: 'What customers can book.', name: 'name', col: { key: 'price_from', label: 'Price from', kind: 'money' }, slug: 'services', on: 'Can be booked', order: 'type, sort_order, id', view: '/book?service=',
@@ -43,7 +53,7 @@ export const ENTITIES = {
 export type EntityKey = keyof typeof ENTITIES;
 export const entity = (k: string): Entity | null => (Object.hasOwn(ENTITIES, k) ? ENTITIES[k as EntityKey] : null);
 
-export type Setting = { key: string; label: string; hint?: string; area?: boolean; max?: number; kind?: 'phone' | 'upi' | 'money' | 'url' | 'email' | 'color'; start?: string };
+export type Setting = { key: string; label: string; hint?: string; area?: boolean; max?: number; kind?: 'phone' | 'upi' | 'money' | 'count' | 'url' | 'email' | 'color'; start?: string };
 export const SETTINGS: { title: string; note?: string; fields: Setting[] }[] = [
   { title: 'WhatsApp', note: 'Orders and chats from the website come to this number.', fields: [
     { key: 'whatsapp', label: 'WhatsApp number', kind: 'phone', hint: 'Used by “Order on WhatsApp” and every chat button. If empty, the phone number below is used.' },
@@ -57,5 +67,6 @@ export const SETTINGS: { title: string; note?: string; fields: Setting[] }[] = [
   { title: 'Delivery', fields: [{ key: 'delivery_charge', label: 'Delivery charge (₹)', kind: 'money' }, { key: 'free_delivery_above', label: 'Free delivery above (₹)', kind: 'money', hint: 'Use 0 to always charge.' }] },
   { title: 'Legal details', fields: [{ key: 'legal_name', label: 'Business name', hint: 'Shown in the footer, on Contact and on every information page.' }, { key: 'owner', label: 'Owned and operated by', hint: 'Full legal name, for example: A. SHARMA (Proprietorship)' }, { key: 'website', label: 'Website', kind: 'url' }] },
   { title: 'Shop', fields: [{ key: 'shop_name', label: 'Shop name' }, { key: 'tagline', label: 'Tagline' }, { key: 'announcement', label: 'Line at the top of every page', hint: 'Leave empty to hide it.' }, { key: 'footer_note', label: 'Footer note', area: true }] },
+  { title: 'Numbers on the home page', note: 'People online now, visits, paid customers and reviews are counted by the website itself. Customers appear from 10 and visits from 100.', fields: [{ key: 'shop_customers', label: 'Customers served at your shop so far', kind: 'count', hint: 'Your real number from before this website. New website customers are added to it. Leave empty to count the website only.' }] },
   { title: 'Social links', fields: [{ key: 'instagram', label: 'Instagram link', kind: 'url' }, { key: 'facebook', label: 'Facebook link', kind: 'url' }, { key: 'youtube', label: 'YouTube link', kind: 'url' }] },
 ];

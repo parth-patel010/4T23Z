@@ -29,13 +29,16 @@ try {
   console.log(`Created database ${DB_NAME}`);
 }
 await db.query("SET time_zone = '+05:30'");
+const [[{ n: hadSpecials }]] = await db.query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='specials'");
 await db.query(sql('schema.sql'));
 // Columns added after the first version
-for (const [table, column, type] of [['orders', 'gateway_id', "VARCHAR(45) NOT NULL DEFAULT '' AFTER payment_status"], ['orders', 'paid_by', "VARCHAR(10) NOT NULL DEFAULT '' AFTER gateway_id"]]) {
+for (const [table, column, type] of [['orders', 'gateway_id', "VARCHAR(45) NOT NULL DEFAULT '' AFTER payment_status"], ['orders', 'paid_by', "VARCHAR(10) NOT NULL DEFAULT '' AFTER gateway_id"],
+  ['categories', 'icon', "VARCHAR(20) NOT NULL DEFAULT '' AFTER tagline"], ['categories', 'image', "VARCHAR(255) NOT NULL DEFAULT '' AFTER icon"]]) {
   const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?', [table, column]);
   if (!n) { await db.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${type}`); console.log(`Added ${table}.${column}`); }
 }
 console.log('Tables are ready');
+if (!hadSpecials) { await db.query(sql('specials.sql')); console.log('First CSC Special pictures added'); }
 const [[{ n: hasContent }]] = await db.query('SELECT (SELECT COUNT(*) FROM settings) + (SELECT COUNT(*) FROM products) AS n');
 if (hasContent) console.log('Content already exists, so the samples were skipped');
 else { await db.query(sql('seed.sql')); console.log('Sample products, services and pages added'); }
