@@ -44,6 +44,13 @@ install -m 644 "$HERE/server.mjs" /opt/garg-media/server.mjs
 if [ ! -s /etc/garg-media.env ]; then
   (umask 077; printf 'MEDIA_KEY=%s\nMEDIA_DIR=/var/lib/garg-media\nPORT=%s\n' "$(openssl rand -hex 32)" "$PORT" > /etc/garg-media.env)
 fi
+# A media.key file beside this script sets the key, so the website can have it in advance
+if [ -s "$HERE/media.key" ]; then
+  KEY="$(tr -d '[:space:]' < "$HERE/media.key")"
+  [[ "$KEY" =~ ^[0-9a-f]{64}$ ]] || stop "media.key is not a valid key."
+  sed -i "s/^MEDIA_KEY=.*/MEDIA_KEY=$KEY/" /etc/garg-media.env
+  rm -f "$HERE/media.key"
+fi
 cat > /etc/systemd/system/garg-media.service <<UNIT
 [Unit]
 Description=Garg Online uploads
