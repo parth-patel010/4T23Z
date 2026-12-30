@@ -1,4 +1,5 @@
 /** Simple lists in the admin. One entry here gives a list page, a form and saving. */
+import { ORDER_TEXT } from './shared';
 export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number };
 export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'stars' | 'type' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
 
@@ -42,10 +43,16 @@ export const ENTITIES = {
 export type EntityKey = keyof typeof ENTITIES;
 export const entity = (k: string): Entity | null => (Object.hasOwn(ENTITIES, k) ? ENTITIES[k as EntityKey] : null);
 
-export type Setting = { key: string; label: string; hint?: string; area?: boolean; max?: number; kind?: 'phone' | 'upi' | 'money' | 'url' | 'email' };
+export type Setting = { key: string; label: string; hint?: string; area?: boolean; max?: number; kind?: 'phone' | 'upi' | 'money' | 'url' | 'email' | 'color'; start?: string };
 export const SETTINGS: { title: string; note?: string; fields: Setting[] }[] = [
+  { title: 'WhatsApp', note: 'Orders and chats from the website come to this number.', fields: [
+    { key: 'whatsapp', label: 'WhatsApp number', kind: 'phone', hint: 'Used by “Order on WhatsApp” and every chat button. If empty, the phone number below is used.' },
+    { key: 'order_text', label: 'First line of an order message', start: ORDER_TEXT, hint: 'The product, quantity, price and link are added below it.' }] },
+  { title: 'Button colours', note: 'The text on each button turns white or dark by itself, so it stays easy to read.', fields: [
+    { key: 'color_buy', label: 'Buy now', kind: 'color', start: '#0052e8' }, { key: 'color_pay', label: 'Pay online', kind: 'color', start: '#0052e8' },
+    { key: 'color_wa', label: 'WhatsApp', kind: 'color', start: '#0f7f43' }, { key: 'color_main', label: 'Other buttons', kind: 'color', start: '#0052e8' }] },
   { title: 'Contact details', note: 'Empty details stay hidden on the website.', fields: [
-    { key: 'whatsapp', label: 'WhatsApp number', kind: 'phone', hint: 'Every chat button opens this number.' }, { key: 'phone', label: 'Phone number', kind: 'phone' }, { key: 'email', label: 'Email', kind: 'email' }, { key: 'hours', label: 'Open hours' }, { key: 'address', label: 'Shop address', area: true }] },
+    { key: 'phone', label: 'Phone number', kind: 'phone' }, { key: 'email', label: 'Email', kind: 'email' }, { key: 'hours', label: 'Open hours' }, { key: 'address', label: 'Shop address', area: true }] },
   { title: 'UPI payments', note: 'Each order shows a QR code with the exact amount, made from this UPI ID.', fields: [{ key: 'upi_id', label: 'UPI ID', kind: 'upi', hint: 'Check every letter. Payments go straight to this ID.' }, { key: 'upi_name', label: 'Name on the UPI account' }] },
   { title: 'Delivery', fields: [{ key: 'delivery_charge', label: 'Delivery charge (₹)', kind: 'money' }, { key: 'free_delivery_above', label: 'Free delivery above (₹)', kind: 'money', hint: 'Use 0 to always charge.' }] },
   { title: 'Legal details', fields: [{ key: 'legal_name', label: 'Business name', hint: 'Shown in the footer, on Contact and on every information page.' }, { key: 'owner', label: 'Owned and operated by', hint: 'Full legal name, for example: A. SHARMA (Proprietorship)' }, { key: 'website', label: 'Website', kind: 'url' }] },

@@ -3,8 +3,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { changePassword, saveBooking, saveEntity, saveOrder, saveProduct, saveSettings } from '@/app/admin/actions';
-import { SETTINGS, type Entity } from '@/lib/entities';
-import { BOOKING_STATUS, money, off, ORDER_STATUS } from '@/lib/shared';
+import { SETTINGS, type Entity, type Setting } from '@/lib/entities';
+import { BOOKING_STATUS, isColor, money, off, ORDER_STATUS, textOn } from '@/lib/shared';
 import type { Booking, Category, Order, Product, Result, Settings } from '@/lib/types';
 import { Icon } from '../Icon';
 import { Go, useSubmit } from '../widgets';
@@ -107,6 +107,16 @@ export function BookingUpdate({ b }: { b: Booking }) {
       <label className="f">Note for the customer<textarea name="note_to_customer" rows={3} maxLength={255} defaultValue={b.note_to_customer} placeholder="For example: price is ₹299, ready tomorrow" /><span className="fh">Shown when they track the booking.</span></label><Go busy={f.busy} className="btn wide">Save</Go></form>
   );
 }
+function ColorField({ x, start, onChange }: { x: Setting; start: string; onChange: () => void }) {
+  const [v, setV] = useState(isColor(start) ? start : '');
+  const c = v || x.start!;
+  return (
+    <div className="f color"><label htmlFor={`s-${x.key}`}>{x.label}</label><input type="hidden" name={x.key} value={v} />
+      <span className="color-row"><input type="color" id={`s-${x.key}`} value={c} onChange={(ev) => setV(ev.target.value)} />
+        <b className="sample" style={{ background: c, color: textOn(c) }}>{x.label}</b>
+        {v && v !== x.start && <button type="button" onClick={() => { setV(''); onChange(); }}>Use original</button>}</span></div>
+  );
+}
 export function SettingsForm({ s }: { s: Settings }) {
   const [dirty] = useDirty();
   const f = useSubmit(saveSettings, (r) => { told(r); if (r.ok) dirty(false); });
@@ -114,7 +124,7 @@ export function SettingsForm({ s }: { s: Settings }) {
   return (
     <form method="post" className="edit one" onSubmit={f.onSubmit} onChange={() => dirty(true)} noValidate>
       {SETTINGS.map((g) => <section className="box fgrid" key={g.title}><h2>{g.title}</h2>{g.note && <p className="fh full">{g.note}</p>}
-        {g.fields.map((x) => <label className={`f${x.area ? ' full' : ''}`} key={x.key}>{x.label}{x.area ? <textarea name={x.key} rows={3} maxLength={600} defaultValue={s[x.key]} /> : <input name={x.key} id={`s-${x.key}`} maxLength={255} defaultValue={s[x.key]} inputMode={x.kind === 'phone' ? 'tel' : x.kind === 'money' ? 'decimal' : undefined} autoCapitalize={x.kind ? 'off' : undefined} spellCheck={!x.kind} />}{x.hint && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></label>)}</section>)}
+        {g.fields.map((x) => x.kind === 'color' ? <ColorField key={x.key} x={x} start={s[x.key] ?? ''} onChange={() => dirty(true)} /> : <label className={`f${x.area ? ' full' : ''}`} key={x.key}>{x.label}{x.area ? <textarea name={x.key} rows={3} maxLength={600} defaultValue={s[x.key]} /> : <input name={x.key} placeholder={x.start} id={`s-${x.key}`} maxLength={255} defaultValue={s[x.key]} inputMode={x.kind === 'phone' ? 'tel' : x.kind === 'money' ? 'decimal' : undefined} autoCapitalize={x.kind ? 'off' : undefined} spellCheck={!x.kind} />}{x.hint && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></label>)}</section>)}
       <div className="save"><Go busy={f.busy} className="btn">Save settings</Go></div></form>
   );
 }

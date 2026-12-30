@@ -5,7 +5,7 @@ Shop, service booking and admin panel for Garg Online, built with Next.js and My
 ## What it does
 
 - **Shop**: categories, search, cart and checkout. Products can be downloads or items sent by courier.
-- **Payments**: the customer pays by UPI with a QR code for the exact amount and enters the UTR number. You confirm the payment in the admin panel, and the download buttons open for that order.
+- **Payments**: "Buy now" offers online payment by Cashfree (UPI, card, net banking) or an order on WhatsApp. Cashfree payments are confirmed by themselves and open the downloads at once. Without Cashfree keys, the customer pays with a UPI QR code and enters the UTR number, and you confirm it in the admin panel.
 - **Services**: a price list and a booking form with a live booking slip.
 - **Tracking**: customers check an order or booking with its number and their mobile number.
 - **Free tools**: compress, resize and convert photos, images to PDF, passport photo sheets, and PAN photo and signature sizes. Photos stay on the visitor's device.
@@ -24,7 +24,7 @@ You need Node.js 20.9 or newer, and MySQL 5.7 or MariaDB 10.3 or newer.
 
 ## Before you go live
 
-1. Sign in at `/admin` and open **Settings**. Fill in the phone, WhatsApp, address and UPI ID.
+1. Sign in at `/admin` and open **Settings**. Fill in the WhatsApp number, phone, address and UPI ID, and choose the button colours.
 2. Replace the sample products and prices with your own, and upload the file for each download.
 3. Read the policy pages under **Pages**. They are drafts for you to check.
 
@@ -38,6 +38,14 @@ The site needs hosting that runs Node.js. Vercel and other hosts that do not kee
 4. Back up the MySQL database and the uploads together. Uploads are in `storage/`, or on the upload server if you use one.
 
 If the site runs behind Nginx or another proxy, allow uploads up to 500 MB (`client_max_body_size 500m;`) or as large as your biggest product file.
+
+### Online payment by Cashfree
+
+1. In the Cashfree dashboard, add your live website address to the allowed websites. The payment page does not open without this.
+2. Under **Developers, API keys**, create a key pair. Set it as `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` where the website runs, then deploy again. Never put the keys in the code. Test keys switch the site to test mode.
+3. After updating from an older version, run `npm run setup` once. It adds the two new columns to the orders table.
+
+The site asks Cashfree for the status and the exact amount before it marks an order paid. Refunds are made in the Cashfree dashboard. **Settings** in the admin panel shows whether online payment is on.
 
 ### Keeping uploads on another server
 

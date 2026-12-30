@@ -5,7 +5,7 @@ import { clearMemo, count, insert, row, rows, run, transaction, update } from '@
 import { entity, SETTINGS } from '@/lib/entities';
 import { fileOk, imageOk, removeStored } from '@/lib/files';
 import { ip, pick, text, throttle, uniqueSlug } from '@/lib/server';
-import { BOOKING_STATUS, cleanMobile, ORDER_STATUS } from '@/lib/shared';
+import { BOOKING_STATUS, cleanMobile, ORDER_STATUS, isColor } from '@/lib/shared';
 import type { Order, Product, Result } from '@/lib/types';
 
 const OUT: Result = { error: 'You are signed out. Please sign in again.' };
@@ -134,6 +134,7 @@ export async function setPayment(id: number, ok: boolean): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
   const o = await row<Order>('SELECT * FROM orders WHERE id=?', [Number(id)]);
   if (!o || o.status === 'cancelled') return { error: 'This order is cancelled.' };
+  if (o.payment_status === 'paid' && o.paid_by === 'online') return { error: 'Cashfree confirmed this payment. To return it, make a refund in Cashfree.' };
   if (ok) {
     const physical = await count("SELECT COUNT(*) FROM order_items WHERE order_id=? AND kind='physical'", [o.id]);
     await run("UPDATE orders SET payment_status='paid', paid_at=COALESCE(paid_at, NOW()), status=IF(status='new', ?, status) WHERE id=?", [physical ? 'processing' : 'completed', o.id]);
@@ -185,6 +186,7 @@ export async function saveSettings(f: FormData): Promise<Result> {
     if (s.kind === 'money') { v ||= '0'; if (Number.isNaN(amount(v))) fields[s.key] = 'Enter an amount, for example 60.'; }
     if (v && s.kind === 'url' && !/^https?:\/\/\S+$/i.test(v)) fields[s.key] = 'The link should start with https://';
     if (v && s.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) fields[s.key] = 'This email does not look right.';
+    if (v && s.kind === 'color' && !isColor(v)) fields[s.key] = 'Choose a colour again.';
     out.push([s.key, v]);
   }
   if (Object.keys(fields).length) return { fields, error: 'Nothing was saved. Please check the marked boxes.' };

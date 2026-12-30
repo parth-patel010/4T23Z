@@ -1,7 +1,6 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { money, soldOut } from '@/lib/shared';
 import type { Card } from '@/lib/types';
@@ -61,26 +60,24 @@ export function CartDrawer() {
   );
 }
 export function CardButtons({ p }: { p: Card }) {
-  const { add, setQty, setDrawer, lines } = useShop();
-  const router = useRouter();
+  const { add, setBuy, setDrawer, lines } = useShop();
   if (soldOut(p)) return <p className="sold">Out of stock</p>;
   return (
     <div className="card-act">
-      <button className="btn" type="button" onPointerEnter={() => router.prefetch('/checkout')} onClick={() => { setQty(p, lines.find((l) => l.id === p.id)?.qty ?? 1); router.push('/checkout'); }}>Buy now</button>
+      <button className="btn buy-now" type="button" aria-haspopup="dialog" onClick={() => setBuy({ p, qty: lines.find((l) => l.id === p.id)?.qty ?? 1 })}>Buy now</button>
       <button className="ib line" type="button" onClick={() => { add(p); setDrawer(true); }} aria-label={`Add ${p.name} to cart`}><Icon n="cart" /></button>
     </div>
   );
 }
 export function BuyBox({ p }: { p: Card }) {
-  const { add, setQty, setDrawer } = useShop();
-  const router = useRouter();
+  const { add, setBuy, setDrawer } = useShop();
   const qty = useRef<HTMLInputElement>(null);
-  const n = () => Number(qty.current?.value) || 1;
+  const n = () => Math.max(1, Math.min(p.stock ?? 99, 99, Math.floor(Number(qty.current?.value)) || 1));
   if (soldOut(p)) return <p className="note bad">Out of stock right now. Message us to know when it is back.</p>;
   return (
     <div className="pd-buy">
       {p.kind === 'physical' && <label className="qty">Quantity<input ref={qty} id="qty" type="number" inputMode="numeric" defaultValue={1} min={1} max={p.stock ?? 99} /></label>}
-      <button className="btn big" type="button" onClick={() => { setQty(p, n()); router.push('/checkout'); }}>Buy now</button>
+      <button className="btn big buy-now" type="button" aria-haspopup="dialog" onClick={() => setBuy({ p, qty: n() })}>Buy now</button>
       <button className="btn big ghost" type="button" onClick={() => { add(p, n()); setDrawer(true); }}><Icon n="cart" s={20} /> Add to cart</button>
     </div>
   );

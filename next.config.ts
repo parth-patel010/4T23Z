@@ -16,8 +16,6 @@ const config: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
-      // Order links contain a private token, so never pass them on to other sites
-      { source: '/order/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
       { source: '/img/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
     ];
   },

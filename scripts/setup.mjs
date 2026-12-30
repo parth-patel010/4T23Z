@@ -30,6 +30,11 @@ try {
 }
 await db.query("SET time_zone = '+05:30'");
 await db.query(sql('schema.sql'));
+// Columns added after the first version
+for (const [table, column, type] of [['orders', 'gateway_id', "VARCHAR(45) NOT NULL DEFAULT '' AFTER payment_status"], ['orders', 'paid_by', "VARCHAR(10) NOT NULL DEFAULT '' AFTER gateway_id"]]) {
+  const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?', [table, column]);
+  if (!n) { await db.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${type}`); console.log(`Added ${table}.${column}`); }
+}
 console.log('Tables are ready');
 const [[{ n: hasContent }]] = await db.query('SELECT (SELECT COUNT(*) FROM settings) + (SELECT COUNT(*) FROM products) AS n');
 if (hasContent) console.log('Content already exists, so the samples were skipped');

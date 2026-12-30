@@ -1,16 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Business } from '@/components/bits';
+import { BuyPopup } from '@/components/BuyPopup';
 import { CartDrawer } from '@/components/Cart';
 import { Dock, Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { ShopProvider } from '@/components/ShopProvider';
+import { gateway } from '@/lib/cashfree';
 import { getCategories, getPages, getSettings } from '@/lib/data';
 import { fonts } from '@/lib/fonts';
 import { SITE_URL } from '@/lib/site';
-import { SERVICE_TYPES } from '@/lib/shared';
+import { isColor, ORDER_TEXT, SERVICE_TYPES, textOn } from '@/lib/shared';
+import type { Settings } from '@/lib/types';
 import './style.css';
 
 export const viewport: Viewport = { themeColor: '#0052e8', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -26,14 +29,17 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Button colours chosen in the admin. Only real colour codes are used, everything else keeps the original. */
+const colours = (s: Settings) => Object.fromEntries((['main', 'buy', 'pay', 'wa'] as const).flatMap((k) => { const c = s[`color_${k}`] ?? ''; return isColor(c) ? [[`--b-${k}`, c], [`--t-${k}`, textOn(c)]] : []; })) as CSSProperties;
+
 export default async function Layout({ children }: { children: ReactNode }) {
   const [s, cats, pages] = await Promise.all([getSettings(), getCategories(), getPages()]);
   const shop = s.shop_name || 'Garg Online';
   return (
     <html lang="en-IN" className={fonts} data-scroll-behavior="smooth">
-      <body>
+      <body style={colours(s)}>
         <a className="skip" href="#main">Skip to content</a>
-        <ShopProvider whatsapp={s.whatsapp || s.phone || ''} charge={Number(s.delivery_charge) || 0} freeAbove={Number(s.free_delivery_above) || 0}>
+        <ShopProvider whatsapp={s.whatsapp || s.phone || ''} orderText={s.order_text || ORDER_TEXT} online={gateway} charge={Number(s.delivery_charge) || 0} freeAbove={Number(s.free_delivery_above) || 0}>
           {s.announcement && <p className="announce">{s.announcement}</p>}
           <Header cats={cats} shop={shop} />
           {children}
@@ -52,6 +58,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
           </footer>
           <Dock />
           <CartDrawer />
+          <BuyPopup />
         </ShopProvider>
       </body>
     </html>

@@ -1,6 +1,7 @@
 'use server';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { gateway, mode, startOnline } from '@/lib/cashfree';
 import { clearMemo, count, insert, row, rows, run, transaction } from '@/lib/db';
 import { getOrder, getSettings } from '@/lib/data';
 import { makeNo, text, throttle } from '@/lib/server';
@@ -54,6 +55,22 @@ export async function placeOrder(f: FormData): Promise<Result & { token?: string
   }
   if (physical) clearMemo();
   return { ok: true, token };
+}
+
+export type Started = Result & { paid?: boolean; session?: string; mode?: typeof mode };
+export async function payOnline(token: string): Promise<Started> {
+  const o = await getOrder(String(token));
+  if (!gateway || !o || o.status === 'cancelled') return { error: 'This order cannot be paid online.' };
+  if (o.payment_status === 'paid') return { ok: true, paid: true };
+  if (!(await throttle('pay', 30, 60))) return { error: BUSY };
+  try {
+    const r = await startOnline(o);
+    if (r.paid) revalidatePath(`/order/${o.token}`);
+    return r.paid || r.session ? { ok: true, ...r, mode } : { error: 'We could not confirm this payment. Please message us with your order number.' };
+  } catch (x) {
+    console.error(x instanceof Error ? x.message : x);
+    return { error: 'The payment page did not open. Please try again in a minute.' };
+  }
 }
 
 export async function sendUtr(f: FormData): Promise<Result> {

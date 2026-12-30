@@ -7,10 +7,11 @@ import type { Card } from '@/lib/types';
 type Bag = Record<string, number>;
 export type Line = Card & { qty: number; line: number };
 type Toast = { id: number; msg: string; cart?: boolean };
+type Buy = { p: Card; qty: number };
 type Shop = {
   lines: Line[]; ready: boolean; count: number; totals: { sub: number; delivery: number; total: number; physical: boolean };
   add: (p: Card, qty?: number) => void; setQty: (p: Card, qty: number) => void; remove: (id: number) => void; clear: () => void; refresh: () => Promise<void>;
-  drawer: boolean; setDrawer: (v: boolean) => void; say: (msg: string) => void; wa: (text?: string) => string;
+  drawer: boolean; setDrawer: (v: boolean) => void; buy: Buy | null; setBuy: (b: Buy | null) => void; online: boolean; orderText: string; say: (msg: string) => void; wa: (text?: string) => string;
 };
 const Ctx = createContext<Shop | null>(null);
 export const useShop = () => useContext(Ctx)!;
@@ -31,12 +32,13 @@ const parse = (raw: string): Bag => {
 };
 const max = (p: Card) => (p.kind === 'digital' ? 1 : Math.min(99, p.stock ?? 99));
 
-export function ShopProvider({ children, whatsapp, charge, freeAbove }: { children: ReactNode; whatsapp: string; charge: number; freeAbove: number }) {
+export function ShopProvider({ children, whatsapp, orderText, online, charge, freeAbove }: { children: ReactNode; whatsapp: string; orderText: string; online: boolean; charge: number; freeAbove: number }) {
   const raw = useSyncExternalStore(subscribe, read, () => '{}');
   const bag = useMemo(() => parse(raw), [raw]);
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [ready, setReady] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [buy, setBuy] = useState<Buy | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -75,14 +77,14 @@ export function ShopProvider({ children, whatsapp, charge, freeAbove }: { childr
     const delivery = deliveryFor(sub, physical, charge, freeAbove);
     const setQty = (p: Card, qty: number) => { setCards((c) => ({ ...c, [p.id]: p })); write({ ...parse(read()), [p.id]: Math.max(1, Math.min(max(p), Math.floor(qty) || 1)) }); };
     return {
-      lines, ready, count: Object.keys(bag).length, totals: { sub, delivery, total: sub + delivery, physical }, drawer, setDrawer, refresh, setQty,
+      lines, ready, count: Object.keys(bag).length, totals: { sub, delivery, total: sub + delivery, physical }, drawer, setDrawer, buy, setBuy, online, orderText, refresh, setQty,
       add: (p, qty = 1) => setQty(p, (parse(read())[p.id] ?? 0) + qty),
       remove: (id) => { const b = parse(read()); delete b[id]; write(b); },
       clear: () => write({}),
       say: (m) => show(m),
       wa: (text) => waLink(whatsapp, text),
     };
-  }, [bag, cards, ready, drawer, refresh, show, charge, freeAbove, whatsapp]);
+  }, [bag, cards, ready, drawer, buy, online, orderText, refresh, show, charge, freeAbove, whatsapp]);
 
   return (
     <Ctx.Provider value={value}>

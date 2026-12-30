@@ -7,6 +7,7 @@ import { BuyBox } from '@/components/Cart';
 import { ReviewForm } from '@/components/forms';
 import { Icon } from '@/components/Icon';
 import { Chat, Gallery, Share } from '@/components/widgets';
+import { gateway } from '@/lib/cashfree';
 import { getCategories, getPictures, getProduct, getRelated, getReviews } from '@/lib/data';
 import { money, off, safeLink } from '@/lib/shared';
 import type { Card } from '@/lib/types';
@@ -41,7 +42,7 @@ export default async function ProductPage(x: Props) {
             <BuyBox p={card} />
             <p className="links">{p.demo_url && <a href={safeLink(p.demo_url)} target="_blank" rel="noopener"><Icon n="eye" s={20} /> See demo</a>}<Share /><Chat text={`Hello, I have a question about ${p.name}`}>Ask a question</Chat></p>
             <ul className="facts">{p.kind === 'digital'
-              ? <><li><Icon n="download" />Download from your order page once payment is confirmed</li><li><Icon n="lock" />Pay by UPI from any app</li></>
+              ? <><li><Icon n="download" />{gateway ? 'Download from your order page right after payment' : 'Download from your order page once payment is confirmed'}</li><li><Icon n="lock" />{gateway ? 'Pay by UPI, card or net banking' : 'Pay by UPI from any app'}</li></>
               : <><li><Icon n="truck" />Sent to your address by courier</li><li><Icon n="box" />{p.stock === null ? 'In stock' : `${p.stock} in stock`}</li></>}</ul>
           </div>
         </div>

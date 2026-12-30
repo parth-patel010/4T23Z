@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS orders (
   total DECIMAL(10,2) NOT NULL,
   utr VARCHAR(40) NOT NULL DEFAULT '',
   payment_status ENUM('pending','submitted','paid','rejected') NOT NULL DEFAULT 'pending',
+  gateway_id VARCHAR(45) NOT NULL DEFAULT '',
+  paid_by VARCHAR(10) NOT NULL DEFAULT '',
   status ENUM('new','processing','shipped','completed','cancelled') NOT NULL DEFAULT 'new',
   admin_note VARCHAR(255) NOT NULL DEFAULT '',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

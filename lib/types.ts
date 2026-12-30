@@ -16,7 +16,7 @@ export type PayStatus = 'pending' | 'submitted' | 'paid' | 'rejected';
 export type OrderStatus = 'new' | 'processing' | 'shipped' | 'completed' | 'cancelled';
 export type Order = {
   id: number; order_no: string; token: string; name: string; mobile: string; email: string; address: string | null; subtotal: number; delivery: number;
-  total: number; utr: string; payment_status: PayStatus; status: OrderStatus; admin_note: string; created_at: string; paid_at: string | null;
+  total: number; utr: string; payment_status: PayStatus; gateway_id: string; paid_by: '' | 'online'; status: OrderStatus; admin_note: string; created_at: string; paid_at: string | null;
 };
 export type OrderItem = { id: number; order_id: number; product_id: number | null; name: string; kind: 'digital' | 'physical'; price: number; qty: number; downloads: number; image: string | null; ready: number };
 export type BookingStatus = 'new' | 'in_progress' | 'waiting' | 'completed' | 'cancelled';

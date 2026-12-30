@@ -8,6 +8,7 @@ import { DELIVERY, money, niceDate, SERVICE_TYPES } from '@/lib/shared';
 import type { Service, ServiceType } from '@/lib/types';
 import { CartLines, Totals } from './Cart';
 import { Icon } from './Icon';
+import { usePay } from './PayOnline';
 import { useShop } from './ShopProvider';
 import { Chat, Copy, Go, useSubmit } from './widgets';
 
@@ -72,15 +73,21 @@ export function BookingForm({ services, pick = '', today, full = false }: { serv
 }
 
 export function CheckoutForm() {
-  const { lines, ready, totals: t, clear, refresh } = useShop();
+  const { lines, ready, totals: t, clear, refresh, online: on, say } = useShop();
+  const { pay } = usePay();
+  const online = on && t.total >= 1;
   const router = useRouter();
   const [sent, setSent] = useState(false);
-  const f = useSubmit(placeOrder, (r) => {
-    if (r.token) { setSent(true); router.push(`/order/${r.token}`); clear(); }
+  const f = useSubmit(placeOrder, async (r) => {
+    if (r.token) {
+      setSent(true); clear();
+      if (online) { const e = await pay(r.token); if (!e) return; say(e); }
+      router.push(`/order/${r.token}`);
+    }
     if (r.stale) void refresh();
   });
   useEffect(() => { void refresh(); }, [refresh]);
-  if (sent || !ready) return <div className="wait" role="status"><Icon n="spin" s={30} className="spin" />{sent ? 'Opening your order' : 'Loading your cart'}</div>;
+  if (sent || !ready) return <div className="wait" role="status"><Icon n="spin" s={30} className="spin" />{sent ? (on ? 'Opening secure payment' : 'Opening your order') : 'Loading your cart'}</div>;
   if (!lines.length) return <Empty />;
   const e = f.res?.fields;
   return (
@@ -92,8 +99,8 @@ export function CheckoutForm() {
         <label className="f">Mobile number<input name="mobile" id="c-mobile" inputMode="numeric" maxLength={15} autoComplete="tel-national" placeholder="10 digits" /><Err t={e?.mobile} /></label>
         <label className="f full">Email <em>Optional</em><input type="email" name="email" id="c-email" maxLength={160} autoComplete="email" /><Err t={e?.email} /></label>
         {t.physical && <label className="f full">Delivery address with PIN code<textarea name="address" id="c-address" rows={3} maxLength={500} autoComplete="street-address" /><Err t={e?.address} /></label>}
-        <Go busy={f.busy}>Place order, {money(t.total)}</Go>
-        <p className="hint full"><Icon n="lock" s={18} />You pay by UPI on the next page. We never ask for your UPI PIN or OTP.</p>
+        <Go busy={f.busy} className="btn big full pay-on">{online ? 'Pay' : 'Place order,'} {money(t.total)}</Go>
+        <p className="hint full"><Icon n="lock" s={18} />{online ? 'You pay on Cashfree’s secure page by UPI, card or net banking.' : 'You pay by UPI on the next page.'} We never ask for your UPI PIN or OTP.</p>
       </form>
       <aside className="panel sum"><h2>Your order</h2>
         <ul className="mini">{lines.map((l) => <li key={l.id}><Image src={l.image || '/img/mark.png'} alt="" width={60} height={48} /><span>{l.name}{l.qty > 1 && ` x ${l.qty}`}</span><b>{money(l.line)}</b></li>)}</ul>
