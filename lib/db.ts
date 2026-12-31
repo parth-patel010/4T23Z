@@ -1,7 +1,9 @@
 import { setDefaultResultOrder } from 'node:dns';
 import 'server-only';
 import mysql, { type Pool, type PoolConnection, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { connection } from 'next/server';
+import { cache } from 'react';
 
 // Prefer IPv4: hosts such as Hostinger allow remote access by address, and home IPv6 addresses change often
 setDefaultResultOrder('ipv4first');
@@ -93,9 +95,12 @@ export async function transaction<T>(fn: (c: PoolConnection) => Promise<T>): Pro
   }
 }
 
-/** Shop content is kept in memory for a minute, and cleared at once when the admin saves something. */
-export async function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
+/** Hosts such as Vercel run several copies of the site, each with its own memory. This number is shared by all of them and changes when the admin saves something, so every copy drops its old content at once. */
+const version = cache(unstable_cache(async () => `${Date.now()}.${Math.random()}`, ['content-version'], { tags: ['content'], revalidate: false }));
+/** Shop content is kept in memory for a minute, or until the admin saves something. */
+export async function memo<T>(name: string, load: () => Promise<T>): Promise<T> {
   await connection();
+  const key = `${await version()} ${name}`;
   const m = (g.memo ??= new Map());
   const hit = m.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.value as Promise<T>;
@@ -105,4 +110,4 @@ export async function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
   value.catch(() => m.delete(key));
   return value;
 }
-export const clearMemo = () => g.memo?.clear();
+export const clearMemo = () => { g.memo?.clear(); revalidateTag('content', { expire: 0 }); };

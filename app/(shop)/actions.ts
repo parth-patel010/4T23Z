@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { gateway, mode, startOnline } from '@/lib/cashfree';
 import { clearMemo, count, insert, row, rows, run, transaction } from '@/lib/db';
-import { getOrder, getSettings } from '@/lib/data';
+import { getOrder, getSettings, SHOWN } from '@/lib/data';
 import { makeNo, text, throttle } from '@/lib/server';
 import { cleanMobile, deliveryFor, DELIVERY } from '@/lib/shared';
 import type { Booking, Card, Result, Service } from '@/lib/types';
@@ -25,7 +25,7 @@ export async function placeOrder(f: FormData): Promise<Result & { token?: string
   if (!mobile) fields.mobile = MOBILE;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'This email does not look right.';
 
-  const items = (await rows<Card>(`SELECT id, kind, name, price, stock FROM products WHERE is_active=1 AND id IN (${bag.map(() => '?').join(',')})`, bag.map(([id]) => id)))
+  const items = (await rows<Card>(`SELECT id, kind, name, price, stock FROM products WHERE ${SHOWN} AND id IN (${bag.map(() => '?').join(',')})`, bag.map(([id]) => id)))
     .map((p) => ({ ...p, qty: p.kind === 'digital' ? 1 : bag.find(([id]) => id === p.id)![1] }));
   if (items.length !== bag.length) return { error: 'A product in your cart is no longer available. Please check your cart.', stale: true };
   const physical = items.some((i) => i.kind === 'physical');

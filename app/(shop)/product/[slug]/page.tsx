@@ -22,7 +22,7 @@ export async function generateMetadata(x: Props): Promise<Metadata> {
 export default async function ProductPage(x: Props) {
   const p = await load(x);
   const [pics, more, reviews, cats] = await Promise.all([getPictures(p.id), getRelated(p), getReviews(p.id), getCategories()]);
-  const cat = cats.find((c) => c.id === p.category_id);
+  const cat = cats.find((c) => c.id === p.category_id), over = cats.find((c) => c.id === cat?.parent_id);
   const main = p.image || '/img/mark.png';
   const inc = (p.includes ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
   // Only these fields go to the browser: never the private file location
@@ -30,7 +30,7 @@ export default async function ProductPage(x: Props) {
   return (
     <PageShell>
       <section className="band slim"><div className="wrap">
-        <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><Link href="/shop">Shop</Link>{cat && <Link href={`/shop?cat=${cat.slug}`}>{cat.name}</Link>}</nav>
+        <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><Link href="/shop">Shop</Link>{[over, cat].map((c) => c && <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}</nav>
         <div className="pd">
           <Gallery key={p.id} name={p.name} more={[main, ...pics]} first={<Morph id={p.id}><Image src={main} alt={p.name} width={1000} height={800} sizes="(max-width: 820px) 94vw, 720px" loading="eager" fetchPriority="high" /></Morph>} />
           <div className="pd-info">

@@ -20,7 +20,8 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
 
 export default async function Shop(p: Props) {
   const { cats, cat, q, format, sort, page: want } = await read(p);
-  const { items, formats, pages, page } = await searchProducts({ cat: cat?.id, q, format, sort, page: want });
+  const main = cats.find((c) => c.id === cat?.parent_id) ?? cat, subs = main ? cats.filter((c) => c.parent_id === main.id) : [];
+  const { items, formats, pages, page } = await searchProducts({ cats: !cat ? [] : cat === main ? [cat.id, ...subs.map((c) => c.id)] : [cat.id], q, format, sort, page: want });
   const keep: Record<string, string> = { cat: cat?.slug ?? '', q };
   const href = (o: Record<string, string>) => {
     const s = new URLSearchParams(Object.entries({ ...keep, format, sort: sort === 'popular' ? '' : sort, ...o }).filter(([, v]) => v)).toString();
@@ -31,7 +32,8 @@ export default async function Shop(p: Props) {
       <section className="page-top"><div className="wrap"><h1>{titleOf(q, cat)}</h1><p>{cat?.tagline || 'Templates, software and printing supplies'}</p></div></section>
       <section className="band slim"><div className="wrap">
         <div className="filters">
-          <div className="chips"><Link href={href({ cat: '', format: '' })} scroll={false} aria-current={cat ? undefined : 'true'}>All</Link>{cats.map((c) => <Link key={c.id} href={href({ cat: c.slug, format: '' })} scroll={false} prefetch aria-current={cat?.id === c.id ? 'true' : undefined}>{c.name} <i>{c.n}</i></Link>)}</div>
+          <div className="chips"><Link href={href({ cat: '', format: '' })} scroll={false} aria-current={cat ? undefined : 'true'}>All</Link>{cats.filter((c) => !c.parent_id).map((c) => <Link key={c.id} href={href({ cat: c.slug, format: '' })} scroll={false} prefetch aria-current={main?.id === c.id ? 'true' : undefined}>{c.name} <i>{c.n}</i></Link>)}</div>
+          {main && subs.length > 0 && <nav className="chips subs" aria-label={`Sub-categories of ${main.name}`}><Link href={href({ cat: main.slug, format: '' })} scroll={false} aria-current={cat === main ? 'true' : undefined}>All {main.name}</Link>{subs.map((c) => <Link key={c.id} href={href({ cat: c.slug, format: '' })} scroll={false} prefetch aria-current={cat === c ? 'true' : undefined}>{c.name} <i>{c.n}</i></Link>)}</nav>}
           <ShopFilters formats={formats} format={format} sort={sort} keep={keep} sorts={Object.entries(SORTS).map(([k, s]) => [k, s[0]])} />
         </div>
         {items.length ? <div className="grid fade" key={href({}) + page}>{items.map((x, i) => <ProductCard key={x.id} p={x} eager={i < 4} />)}</div>

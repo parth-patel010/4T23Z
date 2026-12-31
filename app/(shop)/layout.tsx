@@ -42,7 +42,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <a className="skip" href="#main">Skip to content</a>
         <ShopProvider whatsapp={s.whatsapp || s.phone || ''} orderText={s.order_text || ORDER_TEXT} online={gateway} charge={Number(s.delivery_charge) || 0} freeAbove={Number(s.free_delivery_above) || 0}>
           {s.announcement && <p className="announce">{s.announcement}</p>}
-          <Header cats={cats} docs={services.filter((x) => x.type === 'document')} shop={shop} />
+          <Header cats={cats} types={[...new Set(services.map((x) => x.type))]} docs={services.filter((x) => x.type === 'document')} shop={shop} />
           {children}
           <footer className="foot">
             <div className="wrap foot-grid">
@@ -51,8 +51,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 <p>{s.footer_note}</p>
                 <p className="social">{(['instagram', 'facebook', 'youtube'] as const).map((k) => /^https?:\/\//i.test(s[k] ?? '') && <a key={k} href={s[k]} target="_blank" rel="noopener" aria-label={k}><Icon n={k} /></a>)}</p>
               </div>
-              <div><h2>Shop</h2>{cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}<Link href="/csc-special">CSC Special</Link><Link href="/tools">Free tools</Link></div>
-              <div><h2>Services</h2>{Object.entries(SERVICE_TYPES).map(([k, t]) => <Link key={k} href={`/services#${k}`}>{t.label}</Link>)}</div>
+              <div><h2>Shop</h2>{cats.filter((c) => !c.parent_id).map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}<Link href="/csc-special">CSC Special</Link><Link href="/tools">Free tools</Link></div>
+              <div><h2>Services</h2>{Object.entries(SERVICE_TYPES).filter(([k]) => services.some((x) => x.type === k)).map(([k, t]) => <Link key={k} href={`/services#${k}`}>{t.label}</Link>)}</div>
               <div><h2>Help</h2><Link href="/track">Track order or booking</Link><Link href="/contact">Contact Us</Link>{pages.map((p) => <Link key={p.id} href={`/page/${p.slug}`}>{p.title}</Link>)}</div>
             </div>
             <div className="wrap foot-end"><Business s={s} /><p>© {new Date().getFullYear()} {s.legal_name || shop}. All Rights Reserved.</p></div>

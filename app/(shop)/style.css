@@ -175,6 +175,7 @@ body{font-size:16.5px;padding-bottom:calc(66px + env(safe-area-inset-bottom))}.w
 .fade{animation:fade .35s both}@keyframes fade{from{opacity:0}}
 .thanks{display:flex;gap:18px;align-items:flex-start}.thanks .i{color:var(--ok)}.thanks p{margin-top:8px}.pre{white-space:pre-line;overflow-wrap:anywhere}.panel h3{font-size:22px}
 .pd-revs figure{padding:0 0 20px;border-radius:0;border-bottom:1px solid #c3d6f3;background:none}
+.drop-sub{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0 10px 8px 62px}.drop .drop-sub a{padding:5px 11px;border-radius:8px;background:var(--ice);font-size:14.5px;font-weight:500;line-height:1.3}.drop .drop-sub a:hover{background:#d5e6ff}@media(min-width:1191px){.drop>div{max-height:calc(100dvh - 110px);overflow-y:auto}}@media(max-width:1190px){.drop-sub{padding-left:52px}.drop .drop-sub a{padding:9px 12px}}.chips.subs{width:100%}@media(min-width:821px){.chips.subs{order:3}}.chips.subs a{min-height:40px;padding:6px 14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px}.chips.subs a:hover{background:var(--ice)}.chips.subs [aria-current]{background:var(--blue)!important;box-shadow:none}
 .nav.shut .drop{opacity:0!important;visibility:hidden!important}@media(max-width:1190px){.nav.shut .drop{opacity:1!important;visibility:inherit!important}}
 
 /* moving between pages */

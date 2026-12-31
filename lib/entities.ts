@@ -1,12 +1,13 @@
 /** Simple lists in the admin. One entry here gives a list page, a form and saving. */
 import { CAT_ICONS, ORDER_TEXT } from './shared';
-export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'price' | 'file' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number; large?: boolean };
+export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'price' | 'file' | 'parent' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number; large?: boolean };
 export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'free' | 'stars' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
 
 export const ENTITIES = {
   categories: {
-    title: 'Categories', one: 'category', intro: 'Groups in the shop menu.', name: 'name', col: { key: 'tagline', label: 'Tagline' }, slug: 'categories', on: 'Shown in the shop', order: 'sort_order, id', view: '/shop?cat=',
-    fields: [{ key: 'name', label: 'Name', type: 'text', max: 80, required: true }, { key: 'tagline', label: 'Tagline', type: 'text', max: 160, hint: 'One short line shown in the menu.' },
+    title: 'Categories', one: 'category', intro: 'Groups in the shop menu. Hiding one also hides its products and sub-categories.', name: 'name', col: { key: 'tagline', label: 'Tagline' }, slug: 'categories', on: 'Shown in the shop', order: 'sort_order, id', view: '/shop?cat=',
+    fields: [{ key: 'name', label: 'Name', type: 'text', max: 80, required: true }, { key: 'parent_id', label: 'Place under', type: 'parent' },
+      { key: 'tagline', label: 'Tagline', type: 'text', max: 160, hint: 'One short line shown in the menu.' },
       { key: 'icon', label: 'Icon', type: 'select', options: [['', 'Automatic, from the name'], ...Object.entries(CAT_ICONS)] as [string, string][], hint: 'Shown on the home page and in the menu.' },
       { key: 'image', label: 'Logo or picture', type: 'image', full: true, hint: 'Optional. Used in place of the icon. A square picture works best.' }],
   },

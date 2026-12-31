@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SERVICE_TYPES } from '@/lib/shared';
 import type { Category, Service, ServiceType } from '@/lib/types';
 import { CatPic } from './CatPic';
@@ -11,16 +11,16 @@ import { useShop } from './ShopProvider';
 
 const TYPES = Object.entries(SERVICE_TYPES) as [ServiceType, (typeof SERVICE_TYPES)[ServiceType]][];
 
-export function Header({ cats, docs, shop }: { cats: Category[]; docs: Service[]; shop: string }) {
+export function Header({ cats, types, docs, shop }: { cats: Category[]; types: ServiceType[]; docs: Service[]; shop: string }) {
   const path = usePathname();
   const { count, setDrawer } = useShop();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [sub, setSub] = useState(''); // the group opened in the phone menu
   const [shut, setShut] = useState(false); // closes the hover menu after a click
-  const groups: { name: string; url: string; items: { url: string; name: string; note: string; pic: ReactNode }[] }[] = [
-    { name: 'Shop', url: '/shop', items: cats.map((c) => ({ url: `/shop?cat=${c.slug}`, name: c.name, note: c.tagline, pic: <CatPic c={c} s={21} /> })) },
-    { name: 'Services', url: '/services', items: [...TYPES.filter(([k]) => k !== 'document').map(([k, t]) => ({ url: `/services#${k}`, name: t.label, note: t.blurb, pic: <Icon n={t.icon} s={21} /> })), { url: '/book', name: 'Book a service', note: 'Fill the form and track the work online.', pic: <Icon n="check" s={21} /> }] },
+  const groups: { name: string; url: string; items: { url: string; name: string; note: string; pic: ReactNode; subs?: Category[] }[] }[] = [
+    { name: 'Shop', url: '/shop', items: cats.filter((c) => !c.parent_id).map((c) => ({ url: `/shop?cat=${c.slug}`, name: c.name, note: c.tagline, pic: <CatPic c={c} s={21} />, subs: cats.filter((x) => x.parent_id === c.id) })) },
+    { name: 'Services', url: '/services', items: [...TYPES.filter(([k]) => k !== 'document' && types.includes(k)).map(([k, t]) => ({ url: `/services#${k}`, name: t.label, note: t.blurb, pic: <Icon n={t.icon} s={21} /> })), { url: '/book', name: 'Book a service', note: 'Fill the form and track the work online.', pic: <Icon n="check" s={21} /> }] },
     ...(docs.length ? [{ name: 'Documents', url: '/services#document', items: docs.slice(0, 7).map((d) => ({ url: `/book?service=${d.slug}`, name: d.name, note: '', pic: <Icon n="doc" s={21} /> })) }] : []),
   ];
   const on = (p: string) => (path === p || path.startsWith(p + '/') ? { 'aria-current': 'page' as const } : {});
@@ -44,7 +44,7 @@ export function Header({ cats, docs, shop }: { cats: Category[]; docs: Service[]
             <div className={`nav-item${sub === g.name ? ' open' : ''}`} key={g.name}>
               <Link href={g.url} prefetch {...on(g.url)}>{g.name} <Icon n="down" s={16} /></Link>
               <button type="button" className="nav-more" aria-label={`${g.name}: show more`} aria-expanded={sub === g.name} onClick={() => setSub(sub === g.name ? '' : g.name)}><Icon n="down" s={20} /></button>
-              <div className="drop"><div>{g.items.map((x) => <Link key={x.url} href={x.url}><i>{x.pic}</i><span><b>{x.name}</b>{x.note}</span></Link>)}</div></div>
+              <div className="drop"><div>{g.items.map((x) => <Fragment key={x.url}><Link href={x.url}><i>{x.pic}</i><span><b>{x.name}</b>{x.note}</span></Link>{!!x.subs?.length && <p className="drop-sub">{x.subs.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}>{c.name}</Link>)}</p>}</Fragment>)}</div></div>
             </div>
           ))}
           <Link href="/tools" prefetch {...on('/tools')}>Free tools</Link>

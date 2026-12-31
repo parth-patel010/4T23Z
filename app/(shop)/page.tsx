@@ -16,6 +16,9 @@ const num = (n: number) => n.toLocaleString('en-IN');
 
 export default async function Home() {
   const [slides, cats, products, services, reviews, faqs, specials, st] = await Promise.all([getSlides(), getCategories(), getHomeProducts(), getServices(), getReviews(), getFaqs(), getSpecials(), getStats()]);
+  // Main categories only. A product in a sub-category belongs to its main one here
+  const mains = cats.filter((c) => !c.parent_id), top = (id: number | null) => cats.find((c) => c.id === id)?.parent_id ?? id;
+  const types = (Object.keys(SERVICE_TYPES) as ServiceType[]).filter((k) => services.some((s) => s.type === k));
   return (
     <PageShell>
       {slides.length > 0 && <Hero slides={slides} />}
@@ -32,21 +35,21 @@ export default async function Home() {
       <nav className="band cats" aria-label="Categories"><div className="wrap">
         <h2>Choose a category</h2>
         <div className="cat-row">
-          {cats.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}><i><CatPic c={c} s={38} /></i><span>{c.name}</span></Link>)}
-          {(Object.keys(SERVICE_TYPES) as ServiceType[]).map((k) => <Link key={k} href={`/services#${k}`}><i><Icon n={SERVICE_TYPES[k].icon} s={38} /></i><span>{SERVICE_TYPES[k].label}</span></Link>)}
+          {mains.map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`}><i><CatPic c={c} s={38} /></i><span>{c.name}</span></Link>)}
+          {types.map((k) => <Link key={k} href={`/services#${k}`}><i><Icon n={SERVICE_TYPES[k].icon} s={38} /></i><span>{SERVICE_TYPES[k].label}</span></Link>)}
         </div>
       </div></nav>
 
-      <section className="band" id="products"><div className="wrap">
-        <FilterGrid title="Ready to print, ready to use" cats={cats.filter((c) => c.n)} cards={products.map((p) => ({ id: p.id, cat: p.category_id, node: <ProductCard p={p} /> }))} />
+      {products.length > 0 && <section className="band" id="products"><div className="wrap">
+        <FilterGrid title="Ready to print, ready to use" cats={mains.filter((c) => products.some((p) => top(p.category_id) === c.id))} cards={products.map((p) => ({ id: p.id, cat: top(p.category_id), node: <ProductCard p={p} /> }))} />
         <p className="more"><Link className="btn ghost big" href="/shop" prefetch>See the full shop <Icon n="right" s={20} /></Link></p>
-      </div></section>
+      </div></section>}
 
-      <section className="band ice"><div className="wrap">
+      {services.length > 0 && <section className="band ice"><div className="wrap">
         <div className="head"><h2>Tell us, we will make it</h2><p>Pick a service and book it in a minute. We confirm the price before starting.</p></div>
-        <div className="svc-row">{(Object.keys(SERVICE_TYPES) as ServiceType[]).map((k) => {
+        <div className="svc-row">{types.map((k) => {
           const list = services.filter((s) => s.type === k).slice(0, 4);
-          return list.length > 0 && (
+          return (
             <article className="svc" key={k}>
               <Link href={`/services#${k}`} tabIndex={-1} aria-hidden><Image src={`/img/services/${k}.webp`} alt="" width={1000} height={800} sizes="(max-width: 820px) 290px, (max-width: 1120px) 48vw, 300px" /></Link>
               <h3>{SERVICE_TYPES[k].label}</h3>
@@ -54,17 +57,17 @@ export default async function Home() {
             </article>
           );
         })}</div>
-      </div></section>
+      </div></section>}
 
       {specials.length > 0 && <section className="band"><div className="wrap">
-        <div className="head"><div><h2>CSC Special</h2><p>Free posters for your shop wall and WhatsApp status.</p></div><Link className="btn ghost" href="/csc-special" prefetch>See all <Icon n="right" s={20} /></Link></div>
+        <div className="head"><div><h2>CSC Special</h2><p>Posters for your shop wall and WhatsApp status.</p></div><Link className="btn ghost" href="/csc-special" prefetch>See all <Icon n="right" s={20} /></Link></div>
         <Specials list={specials.slice(0, 4)} bare />
       </div></section>}
 
-      <section className="band blue"><div className="wrap">
+      {services.length > 0 && <section className="band blue"><div className="wrap">
         <div className="head"><h2>Book a service in one minute</h2><ol className="steps"><li>Choose a service</li><li>Fill the details</li><li>We confirm the price</li><li>Track it online</li></ol></div>
         <BookingForm services={services} today={today()} />
-      </div></section>
+      </div></section>}
 
       <section className="band"><div className="wrap">
         <div className="head"><h2>Free tools for form work</h2><p>Everything runs on your own device. Your photos are never uploaded.</p></div>

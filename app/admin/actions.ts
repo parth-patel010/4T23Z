@@ -109,6 +109,12 @@ export async function saveEntity(f: FormData): Promise<Result & { id?: number }>
     if (x.type === 'price') { data[x.key] = text(f, 'pay') === 'paid' ? amount(v) : 0; if (Number.isNaN(data[x.key]) || (text(f, 'pay') === 'paid' && Number(data[x.key]) < 1)) fields[x.key] = 'Enter a price, for example 49.'; }
     else if (x.type === 'file') { if (!fileOk(v)) fields[x.key] = 'Please choose the file again.'; data.file_path = v; data.file_name = v ? text(f, 'file_name') : ''; }
     else if (x.type === 'money') { data[x.key] = amount(v || '0'); if (Number.isNaN(data[x.key])) fields[x.key] = 'Enter a price, for example 149.'; }
+    else if (x.type === 'parent') {
+      const to = Number(v) || null;
+      data[x.key] = to;
+      if (to && (to === id || !(await count('SELECT COUNT(*) FROM categories WHERE id=? AND parent_id IS NULL', [to])))) fields[x.key] = 'Choose a main category.';
+      else if (to && id && (await count('SELECT COUNT(*) FROM categories WHERE parent_id=?', [id]))) fields[x.key] = 'This category has its own sub-categories, so it has to stay a main category.';
+    }
     else if (x.type === 'select') { if (!x.options!.some(([o]) => o === v)) fields[x.key] = 'Choose one.'; data[x.key] = v; }
     else if (x.type === 'image') { if (!imageOk(v)) fields[x.key] = 'Please choose the picture again.'; data[x.key] = v; }
     else data[x.key] = v;
@@ -150,6 +156,7 @@ async function sellSpecial(id: number, s: Record<string, string | number | null>
 export async function deleteEntity(key: string, id: number): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
   if (!entity(key)) return { error: 'This cannot be deleted.' };
+  if (key === 'categories' && (await count('SELECT COUNT(*) FROM categories WHERE parent_id=?', [Number(id)]))) return { error: 'This category has sub-categories. Move or delete them first.' };
   const old = await row<{ image?: string; file_path?: string }>(`SELECT * FROM \`${key}\` WHERE id=?`, [Number(id)]);
   const sold = key === 'specials' ? await row<Sold>('SELECT id, image FROM products WHERE special_id=?', [Number(id)]) : null;
   if (sold) {

@@ -33,7 +33,7 @@ export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; 
         <section className="box fgrid"><h2>Basics</h2>
           <label className="f full">Product name<input {...bind('name')} maxLength={160} autoFocus={!p} /><Err t={e?.name} /></label>
           <label className="f">Hindi name <em>Optional</em><input {...bind('name_hi')} maxLength={160} lang="hi" /></label>
-          <label className="f">Category<select name="category_id" defaultValue={p?.category_id ?? cats[0]?.id ?? ''}><option value="">No category</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className="f">Category<select name="category_id" defaultValue={p?.category_id ?? cats[0]?.id ?? ''}><option value="">No category</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? `\u2003${c.name}` : c.name}</option>)}</select></label>
           <label className="f full">Short description<input name="short_desc" defaultValue={p?.short_desc} maxLength={255} /></label>
           <label className="f full">Full description<textarea name="description" defaultValue={p?.description ?? ''} rows={5} /></label>
           <label className="f full">What the buyer gets<textarea name="includes" defaultValue={p?.includes ?? ''} rows={4} placeholder="One point on each line" /></label></section>
@@ -60,7 +60,7 @@ export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; 
           <p className="fh full">{cut ? `Shows as ${cut}% off. The buyer saves ${money(mrp - price)}.` : 'Add an old price to show a discount.'}</p></>}</section>
         <section className="box"><h2>On the website</h2>
           <label className="check"><input type="checkbox" name="is_active" defaultChecked={p ? !!p.is_active : true} />Show in the shop</label>
-          <label className="check"><input type="checkbox" name="is_featured" defaultChecked={!!p?.is_featured} />Show first on the home page</label>
+          <label className="check"><input type="checkbox" name="is_featured" defaultChecked={p ? !!p.is_featured : true} />Show on the home page</label>
           <label className="f">Position<input name="sort_order" inputMode="numeric" defaultValue={p?.sort_order ?? 0} /><span className="fh">Smaller numbers come first.</span><Err t={e?.sort_order} /></label></section>
         <section className="box preview" aria-hidden><h2>Preview</h2>
           <div className="pv"><div className="pv-pic">{v.image ? <Image src={v.image} alt="" width={500} height={400} sizes="320px" /> : <Icon n="image" s={40} />}{cut > 0 && <span className="tag"><i>{cut}% off</i></span>}</div>
@@ -71,7 +71,7 @@ export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; 
   );
 }
 
-export function EntityForm({ kind, e: d, v, view }: { kind: string; e: Entity; v: Record<string, string | number | null> | null; view: string }) {
+export function EntityForm({ kind, e: d, v, view, mains, under }: { mains: { id: number; name: string }[]; under: number; kind: string; e: Entity; v: Record<string, string | number | null> | null; view: string }) {
   const router = useRouter();
   const [dirty] = useDirty();
   const f = useSubmit(saveEntity, (r) => { told(r); if (r.ok) { dirty(false); router.push(`/admin/${kind}`); } });
@@ -84,6 +84,7 @@ export function EntityForm({ kind, e: d, v, view }: { kind: string; e: Entity; v
           const val = String(v?.[x.key] ?? (x.type === 'money' ? 0 : '')), c = `f${x.full ? ' full' : ''}`, foot = <>{x.hint && x.type !== 'image' && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></>;
           if (x.type === 'show') return val ? <div className={c} key={x.key}>{x.label}<p className="show">{val}</p></div> : null;
           if (x.type === 'image') return <div className={c} key={x.key}>{x.label}<ImageField name={x.key} start={val} hint={x.hint} large={x.large} tall onChange={() => dirty(true)} />{foot}</div>;
+          if (x.type === 'parent') return <label className={c} key={x.key}>{x.label}<select name={x.key} defaultValue={val || under || ''}><option value="">Nothing, this is a main category</option>{mains.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select><span className="fh">Choose a main category to make this a sub-category.</span><Err t={err?.[x.key]} /></label>;
           if (x.type === 'price') return <div className={c} key={x.key}>{x.label}<PriceField start={Number(val) || 0} err={err?.[x.key]} hint={x.hint} /></div>;
           if (x.type === 'file') return <div className={c} key={x.key}>{x.label}<FileField start={{ path: val, name: String(v?.file_name ?? '') }} label="Upload a file" sub={x.hint ?? ''} onChange={() => dirty(true)} onBusy={setSending} /><Err t={err?.[x.key]} /></div>;
           return <label className={c} key={x.key}>{x.label}{x.type === 'area' ? <textarea name={x.key} defaultValue={val} rows={x.rows} maxLength={x.max} /> : x.type === 'select' ? <select name={x.key} defaultValue={val || x.options![0][0]}>{x.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : <input name={x.key} defaultValue={val} maxLength={x.max} inputMode={x.type === 'money' ? 'decimal' : undefined} lang={x.key === 'hindi' ? 'hi' : undefined} />}{foot}</label>;

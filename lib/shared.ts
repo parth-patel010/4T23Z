@@ -22,6 +22,11 @@ export const TOOLS: Record<string, { name: string; icon: IconName; text: string 
   pan: { name: 'PAN photo and signature', icon: 'pen', text: 'Photo and signature at the size PAN forms use' },
 };
 
+/** Main categories in order, each followed by its sub-categories. */
+export const tree = <T extends { id: number; parent_id: number | null }>(list: T[]): T[] => {
+  const main = (c: T) => !list.some((x) => x.id === c.parent_id);
+  return list.filter(main).flatMap((m) => [m, ...list.filter((c) => c.parent_id === m.id)]);
+};
 /** Icons an admin can give a category. */
 export const CAT_ICONS = { pen: 'Design', code: 'Software', box: 'Products', gift: 'Gift', mug: 'Mug', card: 'ID card', image: 'Photo', shirt: 'T-shirt', print: 'Printing', doc: 'Documents', globe: 'Website', star: 'Star', tool: 'Tools', grid: 'Other' } satisfies Partial<Record<IconName, string>>;
 const GUESS: [RegExp, keyof typeof CAT_ICONS][] = [[/mug|cup/i, 'mug'], [/gift/i, 'gift'], [/shirt|cloth/i, 'shirt'], [/software|digital|app\b/i, 'code'], [/\bid\b|card/i, 'card'], [/photo|frame|image/i, 'image'], [/design|template|logo/i, 'pen'], [/access|product|suppl/i, 'box'], [/print/i, 'print'], [/web/i, 'globe'], [/form|doc/i, 'doc']];
