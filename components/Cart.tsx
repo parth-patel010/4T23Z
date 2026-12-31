@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { money, soldOut } from '@/lib/shared';
+import { isFree, money, soldOut } from '@/lib/shared';
 import type { Card } from '@/lib/types';
 import { Icon } from './Icon';
 import { useShop } from './ShopProvider';
@@ -61,6 +61,7 @@ export function CartDrawer() {
 }
 export function CardButtons({ p }: { p: Card }) {
   const { add, setBuy, setDrawer, lines } = useShop();
+  if (isFree(p)) return <div className="card-act"><a className="btn" href={`/free/${p.id}`} rel="nofollow" aria-label={`Download ${p.name} free`}><Icon n="download" s={19} />Download free</a></div>;
   if (soldOut(p)) return <p className="sold">Out of stock</p>;
   return (
     <div className="card-act">
@@ -73,6 +74,7 @@ export function BuyBox({ p }: { p: Card }) {
   const { add, setBuy, setDrawer } = useShop();
   const qty = useRef<HTMLInputElement>(null);
   const n = () => Math.max(1, Math.min(p.stock ?? 99, 99, Math.floor(Number(qty.current?.value)) || 1));
+  if (isFree(p)) return <div className="pd-buy"><a className="btn big" href={`/free/${p.id}`} rel="nofollow"><Icon n="download" s={20} />Download free</a></div>;
   if (soldOut(p)) return <p className="note bad">Out of stock right now. Message us to know when it is back.</p>;
   return (
     <div className="pd-buy">

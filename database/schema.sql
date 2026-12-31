@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS specials (
   title_hi VARCHAR(120) NOT NULL DEFAULT '',
   topic VARCHAR(40) NOT NULL DEFAULT '' COMMENT 'Becomes a filter button',
   image VARCHAR(255) NOT NULL DEFAULT '',
+  price DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '0 = free',
+  file_path VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Private file, sent in place of the picture',
+  file_name VARCHAR(255) NOT NULL DEFAULT '',
   downloads INT UNSIGNED NOT NULL DEFAULT 0,
   sort_order INT NOT NULL DEFAULT 0,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -61,6 +64,7 @@ CREATE TABLE IF NOT EXISTS visits (
 
 CREATE TABLE IF NOT EXISTS products (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  special_id INT UNSIGNED NULL UNIQUE COMMENT 'Set for a paid CSC Special picture, which is bought like a product',
   category_id INT UNSIGNED NULL,
   kind ENUM('digital','physical') NOT NULL DEFAULT 'digital',
   name VARCHAR(160) NOT NULL,

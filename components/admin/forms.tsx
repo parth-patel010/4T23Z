@@ -8,21 +8,23 @@ import { BOOKING_STATUS, isColor, money, off, ORDER_STATUS, textOn } from '@/lib
 import type { Booking, Category, Order, Product, Result, Settings } from '@/lib/types';
 import { Icon } from '../Icon';
 import { Go, useSubmit } from '../widgets';
-import { DeleteEntity, DeleteProduct, Drop, Err, ImageField, say, useDirty, useUpload } from './ui';
+import { DeleteEntity, DeleteProduct, Drop, Err, FileField, FreePaid, ImageField, PriceField, say, useDirty, useUpload } from './ui';
 
 const told = (r: Result, ok = 'Saved') => (r.ok ? say(ok) : say(r.error ?? 'Please check the marked boxes.', true));
 
 export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; pics: string[]; cats: Category[]; url: string }) {
   const router = useRouter();
   const [dirty] = useDirty();
-  const [v, setV] = useState({ name: p?.name ?? '', name_hi: p?.name_hi ?? '', format: p?.format ?? '', mrp: p?.mrp ? String(p.mrp) : '', price: p ? String(p.price) : '', image: p?.image ?? '', kind: p?.kind ?? 'digital' });
+  const [v, setV] = useState({ name: p?.name ?? '', name_hi: p?.name_hi ?? '', format: p?.format ?? '', mrp: p?.mrp ? String(p.mrp) : '', price: p?.price ? String(p.price) : '', image: p?.image ?? '', kind: p?.kind ?? 'digital' });
   const [pics, setPics] = useState(start);
-  const [file, setFile] = useState({ path: p?.file_path ?? '', name: p?.file_name ?? '' });
-  const img = useUpload('image'), doc = useUpload('file');
+  const [paid, setPaid] = useState(!p || p.price > 0);
+  const [sending, setSending] = useState(false);
+  const img = useUpload('image');
+  const free = v.kind === 'digital' && !paid;
   const f = useSubmit(saveProduct, (r) => { told(r, p ? 'Saved' : 'Product added'); if (r.ok) { dirty(false); if (!p) router.push('/admin/products'); } });
   const e = f.res?.ok ? undefined : f.res?.fields;
   const bind = (k: keyof typeof v) => ({ name: k, id: `p-${k}`, value: v[k], onChange: (ev: { target: { value: string } }) => setV({ ...v, [k]: ev.target.value }) });
-  const [price, mrp] = [Number(v.price) || 0, Number(v.mrp) || 0];
+  const [price, mrp] = free ? [0, 0] : [Number(v.price) || 0, Number(v.mrp) || 0];
   const cut = off({ price, mrp });
   return (
     <form method="post" className="edit" onSubmit={f.onSubmit} onChange={() => dirty(true)} noValidate>
@@ -44,9 +46,8 @@ export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; 
           <fieldset className="seg full"><legend className="sr">Product type</legend>
             {(['digital', 'physical'] as const).map((k) => <label key={k}><input type="radio" name="kind" value={k} checked={v.kind === k} onChange={() => setV({ ...v, kind: k })} /><span><Icon n={k === 'digital' ? 'download' : 'truck'} s={20} />{k === 'digital' ? 'Download' : 'Sent by courier'}</span></label>)}</fieldset>
           {v.kind === 'digital' ? <>
-            <input type="hidden" name="file_path" value={file.path} /><input type="hidden" name="file_name" value={file.name} />
-            <div className="full">{file.path && <p className="filed"><Icon n="doc" s={20} /><b>{file.name || 'Product file'}</b><button type="button" onClick={() => { setFile({ path: '', name: '' }); dirty(true); }}>Remove</button></p>}
-              <Drop label={file.path ? 'Change file' : 'Upload the product file'} sub="ZIP, CDR, PSD, PDF or any file up to 500 MB. Only paid buyers can download it." busy={doc.busy} pct={doc.pct} onFile={async ([x]) => { const r = await doc.up(x); if (r) { setFile({ path: r, name: x.name }); dirty(true); } }} /></div>
+            <FreePaid paid={paid} onPick={setPaid} />
+            <FileField start={{ path: p?.file_path ?? '', name: p?.file_name ?? '' }} label="Upload the product file" sub={`ZIP, CDR, PSD, PDF or any file up to 500 MB. ${paid ? 'Only paid buyers can download it.' : 'Anyone can download it free.'}`} onChange={() => dirty(true)} onBusy={setSending} />
             <label className="f full">Or a Google Drive link<input name="file_link" type="url" defaultValue={p?.file_link} maxLength={500} placeholder="https://drive.google.com/…" /><span className="fh">Used only when no file is uploaded.</span><Err t={e?.file_link} /></label>
           </> : <label className="f">Pieces in stock<input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ''} placeholder="Empty means no limit" /><Err t={e?.stock} /></label>}
           <label className="f">File format or pack<input {...bind('format')} maxLength={20} placeholder="CDR, PSD, PDF, PACK" /></label>
@@ -54,18 +55,18 @@ export function ProductForm({ p, pics: start, cats, url }: { p: Product | null; 
       </div>
       <div className="col side-col">
         <section className="box fgrid"><h2>Price</h2>
-          <label className="f">Selling price (₹)<input {...bind('price')} inputMode="decimal" /><Err t={e?.price} /></label>
+          {free ? <p className="fh full">This product is free. Visitors download it at once, without an order. Choose Paid to set a price.</p> : <><label className="f">Selling price (₹)<input {...bind('price')} inputMode="decimal" /><Err t={e?.price} /></label>
           <label className="f">Old price (₹)<input {...bind('mrp')} inputMode="decimal" /><Err t={e?.mrp} /></label>
-          <p className="fh full">{cut ? `Shows as ${cut}% off. The buyer saves ${money(mrp - price)}.` : 'Add an old price to show a discount.'}</p></section>
+          <p className="fh full">{cut ? `Shows as ${cut}% off. The buyer saves ${money(mrp - price)}.` : 'Add an old price to show a discount.'}</p></>}</section>
         <section className="box"><h2>On the website</h2>
           <label className="check"><input type="checkbox" name="is_active" defaultChecked={p ? !!p.is_active : true} />Show in the shop</label>
           <label className="check"><input type="checkbox" name="is_featured" defaultChecked={!!p?.is_featured} />Show first on the home page</label>
           <label className="f">Position<input name="sort_order" inputMode="numeric" defaultValue={p?.sort_order ?? 0} /><span className="fh">Smaller numbers come first.</span><Err t={e?.sort_order} /></label></section>
         <section className="box preview" aria-hidden><h2>Preview</h2>
           <div className="pv"><div className="pv-pic">{v.image ? <Image src={v.image} alt="" width={500} height={400} sizes="320px" /> : <Icon n="image" s={40} />}{cut > 0 && <span className="tag"><i>{cut}% off</i></span>}</div>
-            {v.format && <span className="fmt">{v.format.toUpperCase()}</span>}<h3>{v.name || 'Product name'}</h3>{v.name_hi && <p lang="hi">{v.name_hi}</p>}<p className="pv-price"><b>{money(price)}</b>{cut > 0 && <s>{money(mrp)}</s>}</p></div></section>
+            {v.format && <span className="fmt">{v.format.toUpperCase()}</span>}<h3>{v.name || 'Product name'}</h3>{v.name_hi && <p lang="hi">{v.name_hi}</p>}<p className="pv-price"><b>{free ? 'Free' : money(price)}</b>{cut > 0 && <s>{money(mrp)}</s>}</p></div></section>
       </div>
-      <div className="save"><Go busy={f.busy || img.busy || doc.busy} className="btn">{p ? 'Save changes' : 'Add product'}</Go>{p && <a className="btn ghost" href={url} target="_blank"><Icon n="eye" s={19} />View</a>}{p && <DeleteProduct id={p.id} name={p.name} />}</div>
+      <div className="save"><Go busy={f.busy || img.busy || sending} className="btn">{p ? 'Save changes' : 'Add product'}</Go>{p && <a className="btn ghost" href={url} target="_blank"><Icon n="eye" s={19} />View</a>}{p && <DeleteProduct id={p.id} name={p.name} />}</div>
     </form>
   );
 }
@@ -75,6 +76,7 @@ export function EntityForm({ kind, e: d, v, view }: { kind: string; e: Entity; v
   const [dirty] = useDirty();
   const f = useSubmit(saveEntity, (r) => { told(r); if (r.ok) { dirty(false); router.push(`/admin/${kind}`); } });
   const err = f.res?.ok ? undefined : f.res?.fields;
+  const [sending, setSending] = useState(false);
   return (
     <form method="post" className="edit one" onSubmit={f.onSubmit} onChange={() => dirty(true)} noValidate><input type="hidden" name="entity" value={kind} /><input type="hidden" name="id" value={Number(v?.id ?? 0)} />
       <section className="box fgrid">
@@ -82,12 +84,14 @@ export function EntityForm({ kind, e: d, v, view }: { kind: string; e: Entity; v
           const val = String(v?.[x.key] ?? (x.type === 'money' ? 0 : '')), c = `f${x.full ? ' full' : ''}`, foot = <>{x.hint && x.type !== 'image' && <span className="fh">{x.hint}</span>}<Err t={err?.[x.key]} /></>;
           if (x.type === 'show') return val ? <div className={c} key={x.key}>{x.label}<p className="show">{val}</p></div> : null;
           if (x.type === 'image') return <div className={c} key={x.key}>{x.label}<ImageField name={x.key} start={val} hint={x.hint} large={x.large} tall onChange={() => dirty(true)} />{foot}</div>;
+          if (x.type === 'price') return <div className={c} key={x.key}>{x.label}<PriceField start={Number(val) || 0} err={err?.[x.key]} hint={x.hint} /></div>;
+          if (x.type === 'file') return <div className={c} key={x.key}>{x.label}<FileField start={{ path: val, name: String(v?.file_name ?? '') }} label="Upload a file" sub={x.hint ?? ''} onChange={() => dirty(true)} onBusy={setSending} /><Err t={err?.[x.key]} /></div>;
           return <label className={c} key={x.key}>{x.label}{x.type === 'area' ? <textarea name={x.key} defaultValue={val} rows={x.rows} maxLength={x.max} /> : x.type === 'select' ? <select name={x.key} defaultValue={val || x.options![0][0]}>{x.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : <input name={x.key} defaultValue={val} maxLength={x.max} inputMode={x.type === 'money' ? 'decimal' : undefined} lang={x.key === 'hindi' ? 'hi' : undefined} />}{foot}</label>;
         })}
         <label className="f">Position<input name="sort_order" inputMode="numeric" defaultValue={Number(v?.sort_order ?? 0)} /><span className="fh">Smaller numbers come first.</span><Err t={err?.sort_order} /></label>
         <label className="check full"><input type="checkbox" name="is_active" defaultChecked={v ? !!v.is_active : true} />{d.on}</label>
       </section>
-      <div className="save"><Go busy={f.busy} className="btn">Save</Go>{view && <a className="btn ghost" href={view} target="_blank"><Icon n="eye" s={19} />View</a>}{v && <DeleteEntity kind={kind} id={Number(v.id)} one={d.one} name={String(v[d.name])} />}</div>
+      <div className="save"><Go busy={f.busy || sending} className="btn">Save</Go>{view && <a className="btn ghost" href={view} target="_blank"><Icon n="eye" s={19} />View</a>}{v && <DeleteEntity kind={kind} id={Number(v.id)} one={d.one} name={String(v[d.name])} />}</div>
     </form>
   );
 }

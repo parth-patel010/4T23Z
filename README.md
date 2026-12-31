@@ -5,6 +5,7 @@ Shop, service booking and admin panel for Garg Online, built with Next.js and My
 ## What it does
 
 - **Shop**: categories, search, cart and checkout. Products can be downloads or items sent by courier.
+- **Free or paid**: each download product and each CSC Special picture can be free or have a price, with its own uploaded file. Free ones download at once. Paid pictures show with a watermark until the order is paid.
 - **Payments**: "Buy now" offers online payment by Cashfree (UPI, card, net banking) or an order on WhatsApp. Cashfree payments are confirmed by themselves and open the downloads at once. Without Cashfree keys, the customer pays with a UPI QR code and enters the UTR number, and you confirm it in the admin panel.
 - **Services**: a price list and a booking form with a live booking slip.
 - **Tracking**: customers check an order or booking with its number and their mobile number.

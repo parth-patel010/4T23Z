@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Chat, Gallery, Share } from '@/components/widgets';
 import { gateway } from '@/lib/cashfree';
 import { getCategories, getPictures, getProduct, getRelated, getReviews } from '@/lib/data';
-import { money, off, safeLink } from '@/lib/shared';
+import { isFree, money, off, safeLink } from '@/lib/shared';
 import type { Card } from '@/lib/types';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -41,7 +41,7 @@ export default async function ProductPage(x: Props) {
             <div className="pd-price"><Price p={p} />{off(p) > 0 && <span className="tag in"><i>You save {money(p.mrp - p.price)}</i></span>}</div>
             <BuyBox p={card} />
             <p className="links">{p.demo_url && <a href={safeLink(p.demo_url)} target="_blank" rel="noopener"><Icon n="eye" s={20} /> See demo</a>}<Share /><Chat text={`Hello, I have a question about ${p.name}`}>Ask a question</Chat></p>
-            <ul className="facts">{p.kind === 'digital'
+            <ul className="facts">{isFree(p) ? <><li><Icon n="download" />Free download, no order or payment</li></> : p.kind === 'digital'
               ? <><li><Icon n="download" />{gateway ? 'Download from your order page right after payment' : 'Download from your order page once payment is confirmed'}</li><li><Icon n="lock" />{gateway ? 'Pay by UPI, card or net banking' : 'Pay by UPI from any app'}</li></>
               : <><li><Icon n="truck" />Sent to your address by courier</li><li><Icon n="box" />{p.stock === null ? 'In stock' : `${p.stock} in stock`}</li></>}</ul>
           </div>

@@ -40,7 +40,7 @@ export function BookingForm({ services, pick = '', today, full = false }: { serv
         <h2>Booking received</h2>
         <p className="lead">We will contact you on {r.mobile} to confirm the price. Keep this booking number.</p>
         <p className="big-no">{r.no} <Copy text={r.no!} /></p>
-        <p className="acts"><Chat className="btn big yellow" text={`Hello, my booking number is ${r.no} for ${r.service}. Name: ${r.name}`}>Send it on WhatsApp</Chat><button className="btn big glass" type="button" onClick={() => { setV({ ...v, service: '' }); f.reset(); }}>Book another</button></p>
+        <p className="acts"><Chat className="btn big yellow" text={`Hello, my booking number is ${r.no} for ${r.service}. Name: ${r.name}`}>Contact on WhatsApp</Chat><button className="btn big glass" type="button" onClick={() => { setV({ ...v, service: '' }); f.reset(); }}>Book another</button></p>
       </div>
       <Slip foot="No payment is taken until we confirm the price." rows={[['Service', r.service!], ['Name', r.name!], ['Mobile', r.mobile!], ['Delivery', DELIVERY[v.delivery]], ['Date', today]]} />
     </div>

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { checkPassword, currentAdmin, endSession, hashPassword, startSession } from '@/lib/auth';
 import { clearMemo, count, insert, row, rows, run, transaction, update } from '@/lib/db';
 import { entity, SETTINGS } from '@/lib/entities';
-import { fileOk, imageOk, removeStored } from '@/lib/files';
+import { fileOk, imageOk, removeStored, savePreview } from '@/lib/files';
 import { ip, pick, text, throttle, uniqueSlug } from '@/lib/server';
 import { BOOKING_STATUS, cleanMobile, ORDER_STATUS, isColor } from '@/lib/shared';
 import type { Order, Product, Result } from '@/lib/types';
@@ -31,15 +31,16 @@ export async function logout(): Promise<Result> { await endSession(); return { o
 export async function saveProduct(f: FormData): Promise<Result & { id?: number }> {
   if (!(await currentAdmin())) return OUT;
   const id = Number(text(f, 'id', 10)) || 0;
-  const old = id ? await row<Product>('SELECT * FROM products WHERE id=?', [id]) : null;
+  const old = id ? await row<Product>('SELECT * FROM products WHERE id=? AND special_id IS NULL', [id]) : null;
   if (id && !old) return { error: 'This product was deleted.' };
   const kind = text(f, 'kind') === 'physical' ? 'physical' : 'digital';
-  const [mrp, price, stock, sort, cat] = [amount(text(f, 'mrp') || '0'), amount(text(f, 'price')), text(f, 'stock', 8), whole(text(f, 'sort_order', 8) || '0'), Number(text(f, 'category_id', 10)) || null];
+  const [mrp, price, stock, sort, cat] = [amount(text(f, 'mrp') || '0'), text(f, 'pay') === 'free' ? 0 : amount(text(f, 'price')), text(f, 'stock', 8), whole(text(f, 'sort_order', 8) || '0'), Number(text(f, 'category_id', 10)) || null];
   const [name, image, file, link, demo] = [text(f, 'name', 160), text(f, 'image'), text(f, 'file_path'), text(f, 'file_link', 500), text(f, 'demo_url')];
   const pics = f.getAll('pics').filter((x): x is string => typeof x === 'string' && x !== '').slice(0, 8);
   const fields: Record<string, string> = {};
   if (!name) fields.name = 'Give the product a name.';
-  if (Number.isNaN(price)) fields.price = 'Enter a price, for example 149.';
+  if (Number.isNaN(price) || (text(f, 'pay') === 'paid' && price < 1)) fields.price = 'Enter a price, for example 149.';
+  if (kind === 'digital' && price === 0 && !file && !link && f.has('is_active')) fields.file_link = 'Upload the file or add a link first. People download a free product straight away.';
   if (Number.isNaN(mrp)) fields.mrp = 'Enter a price or leave it empty.';
   else if (mrp > 0 && mrp < price) fields.mrp = 'The old price should be more than the selling price.';
   if (kind === 'physical' && stock !== '' && !(whole(stock) >= 0)) fields.stock = 'Enter a number, or leave it empty for no limit.';
@@ -74,7 +75,7 @@ async function removePicture(p: string) {
 }
 export async function deleteProduct(id: number): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
-  const p = await row<Product>('SELECT * FROM products WHERE id=?', [Number(id)]);
+  const p = await row<Product>('SELECT * FROM products WHERE id=? AND special_id IS NULL', [Number(id)]);
   if (!p) return { ok: true };
   if (await count('SELECT COUNT(*) FROM order_items WHERE product_id=?', [p.id])) return { error: 'Customers have ordered this product. Hide it instead, so they keep their download.' };
   const pics = (await rows<{ path: string }>('SELECT path FROM product_images WHERE product_id=?', [p.id])).map((r) => r.path);
@@ -87,7 +88,9 @@ export async function deleteProduct(id: number): Promise<Result> {
 export async function toggle(table: string, id: number, key: 'is_active' | 'is_featured'): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
   if (!(table === 'products' ? key === 'is_active' || key === 'is_featured' : entity(table) && key === 'is_active')) return { error: 'This cannot be changed.' };
+  if (table === 'products' && key === 'is_active' && (await count("SELECT COUNT(*) FROM products WHERE id=? AND is_active=0 AND kind='digital' AND price=0 AND file_path='' AND file_link=''", [Number(id)]))) return { error: 'This product is free but has no file. Open it and upload the file first.' };
   await run(`UPDATE \`${table}\` SET \`${key}\`=1-\`${key}\` WHERE id=?`, [Number(id)]);
+  if (table === 'specials') await run('UPDATE products p JOIN specials s ON s.id=p.special_id SET p.is_active=(s.is_active=1 AND s.price>0) WHERE s.id=?', [Number(id)]);
   refresh();
   return { ok: true };
 }
@@ -103,7 +106,9 @@ export async function saveEntity(f: FormData): Promise<Result & { id?: number }>
     if (x.type === 'show') continue;
     const v = text(f, x.key, x.max ?? 255);
     if (x.required && !v) fields[x.key] = 'Please fill this.';
-    if (x.type === 'money') { data[x.key] = amount(v || '0'); if (Number.isNaN(data[x.key])) fields[x.key] = 'Enter a price, for example 149.'; }
+    if (x.type === 'price') { data[x.key] = text(f, 'pay') === 'paid' ? amount(v) : 0; if (Number.isNaN(data[x.key]) || (text(f, 'pay') === 'paid' && Number(data[x.key]) < 1)) fields[x.key] = 'Enter a price, for example 49.'; }
+    else if (x.type === 'file') { if (!fileOk(v)) fields[x.key] = 'Please choose the file again.'; data.file_path = v; data.file_name = v ? text(f, 'file_name') : ''; }
+    else if (x.type === 'money') { data[x.key] = amount(v || '0'); if (Number.isNaN(data[x.key])) fields[x.key] = 'Enter a price, for example 149.'; }
     else if (x.type === 'select') { if (!x.options!.some(([o]) => o === v)) fields[x.key] = 'Choose one.'; data[x.key] = v; }
     else if (x.type === 'image') { if (!imageOk(v)) fields[x.key] = 'Please choose the picture again.'; data[x.key] = v; }
     else data[x.key] = v;
@@ -113,19 +118,48 @@ export async function saveEntity(f: FormData): Promise<Result & { id?: number }>
   if (Number.isNaN(sort)) fields.sort_order = 'Enter a whole number.';
   if (Object.keys(fields).length) return { fields, error: 'Please check the marked boxes.' };
   Object.assign(data, { sort_order: sort, is_active: f.has('is_active') ? 1 : 0 });
+  // Made first: if it fails, nothing is saved and the original stays private
+  const sold = key === 'specials' && id ? await row<Sold>('SELECT id, image FROM products WHERE special_id=?', [id]) : null;
+  let preview = sold?.image ?? '';
+  if (key === 'specials' && Number(data.price) > 0 && (!sold || old!.image !== data.image)) {
+    try { preview = await savePreview(String(data.image)); } catch (x) { console.error(x); return { error: 'The preview picture could not be made. Please try again in a minute.' }; }
+  }
   let n = id;
   if (id) await update(key, data, id);
   else { if (e.slug) data.slug = await uniqueSlug(e.slug, String(data[e.name])); n = await insert(key, data); }
+  if (key === 'specials') await sellSpecial(n, data, sold, preview);
   if (old?.image && old.image !== data.image) await removePicture(old.image);
+  if (old?.file_path && old.file_path !== data.file_path) await removeStored(old.file_path);
   refresh();
   return { ok: true, id: n };
+}
+type Sold = { id: number; image: string };
+/** Keeps a hidden shop product for each paid CSC Special picture, so the cart, payment and order page work for it too. */
+async function sellSpecial(id: number, s: Record<string, string | number | null>, sold: Sold | null, preview: string) {
+  const price = Number(s.price);
+  if (!price && !sold) return;
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(String(s.file_name))?.[1].toUpperCase() ?? 'JPG';
+  const data = {
+    name: String(s.title), name_hi: String(s.title_hi), format: ext, image: preview, file_path: String(s.file_path), file_name: String(s.file_name), is_active: s.is_active && price ? 1 : 0, ...(price && { price }),
+    short_desc: `Full-size ${ext} without the watermark.`, description: `You get the clean, full-size ${ext} file, ready to print or share. Download it from your order page after payment.`,
+  };
+  if (sold) await update('products', data, sold.id);
+  else await insert('products', { ...data, special_id: id, slug: await uniqueSlug('products', data.name) });
+  if (sold && sold.image !== preview) await removePicture(sold.image);
 }
 export async function deleteEntity(key: string, id: number): Promise<Result> {
   if (!(await currentAdmin())) return OUT;
   if (!entity(key)) return { error: 'This cannot be deleted.' };
-  const old = await row<{ image?: string }>(`SELECT * FROM \`${key}\` WHERE id=?`, [Number(id)]);
+  const old = await row<{ image?: string; file_path?: string }>(`SELECT * FROM \`${key}\` WHERE id=?`, [Number(id)]);
+  const sold = key === 'specials' ? await row<Sold>('SELECT id, image FROM products WHERE special_id=?', [Number(id)]) : null;
+  if (sold) {
+    if (await count('SELECT COUNT(*) FROM order_items WHERE product_id=?', [sold.id])) return { error: 'Customers have ordered this picture. Hide it instead, so they keep their download.' };
+    await run('DELETE FROM products WHERE id=?', [sold.id]);
+    await removePicture(sold.image);
+  }
   await run(`DELETE FROM \`${key}\` WHERE id=?`, [Number(id)]);
   if (old?.image) await removePicture(old.image);
+  if (old?.file_path) await removeStored(old.file_path);
   refresh();
   return { ok: true };
 }

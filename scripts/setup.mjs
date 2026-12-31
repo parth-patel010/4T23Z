@@ -33,7 +33,9 @@ const [[{ n: hadSpecials }]] = await db.query("SELECT COUNT(*) AS n FROM informa
 await db.query(sql('schema.sql'));
 // Columns added after the first version
 for (const [table, column, type] of [['orders', 'gateway_id', "VARCHAR(45) NOT NULL DEFAULT '' AFTER payment_status"], ['orders', 'paid_by', "VARCHAR(10) NOT NULL DEFAULT '' AFTER gateway_id"],
-  ['categories', 'icon', "VARCHAR(20) NOT NULL DEFAULT '' AFTER tagline"], ['categories', 'image', "VARCHAR(255) NOT NULL DEFAULT '' AFTER icon"]]) {
+  ['categories', 'icon', "VARCHAR(20) NOT NULL DEFAULT '' AFTER tagline"], ['categories', 'image', "VARCHAR(255) NOT NULL DEFAULT '' AFTER icon"],
+  ['specials', 'price', "DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '0 = free' AFTER image"], ['specials', 'file_path', "VARCHAR(255) NOT NULL DEFAULT '' AFTER price"], ['specials', 'file_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER file_path"],
+  ['products', 'special_id', 'INT UNSIGNED NULL UNIQUE AFTER id']]) {
   const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?', [table, column]);
   if (!n) { await db.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${type}`); console.log(`Added ${table}.${column}`); }
 }

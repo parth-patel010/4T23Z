@@ -31,6 +31,8 @@ const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const inr2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const money = (n: number) => '₹' + (Number.isInteger(n) ? inr : inr2).format(n);
 export const off = (p: { mrp: number; price: number }) => (p.mrp > p.price ? Math.floor(((p.mrp - p.price) / p.mrp) * 100) : 0);
+/** Downloaded straight away, without an order. */
+export const isFree = (p: { kind: string; price: number }) => p.kind === 'digital' && p.price === 0;
 export const soldOut = (p: { stock: number | null }) => p.stock !== null && p.stock < 1;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

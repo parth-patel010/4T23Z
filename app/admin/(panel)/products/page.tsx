@@ -5,7 +5,7 @@ import { Switch } from '@/components/admin/ui';
 import { Icon } from '@/components/Icon';
 import { requireAdmin } from '@/lib/auth';
 import { count, rows } from '@/lib/db';
-import { money, off } from '@/lib/shared';
+import { isFree, money, off } from '@/lib/shared';
 import type { Product } from '@/lib/types';
 
 export const metadata = { title: 'Products' };
@@ -13,7 +13,7 @@ const SHOW: Record<string, [string, string]> = { '': ['All', '1=1'], digital: ['
 export default async function Products({ searchParams }: { searchParams: Promise<Query> }) {
   await requireAdmin();
   const sp = await searchParams, q = one(sp.q), tab = Object.hasOwn(SHOW, one(sp.show)) ? one(sp.show) : '', page = Math.max(1, Math.min(9999, Number.parseInt(one(sp.page)) || 1));
-  const where = `WHERE ${SHOW[tab][1]}${q ? ' AND (p.name LIKE ? OR p.name_hi LIKE ? OR p.format LIKE ?)' : ''}`, p = q ? [like(q), like(q), like(q)] : [];
+  const where = `WHERE p.special_id IS NULL AND ${SHOW[tab][1]}${q ? ' AND (p.name LIKE ? OR p.name_hi LIKE ? OR p.format LIKE ?)' : ''}`, p = q ? [like(q), like(q), like(q)] : [];
   const [list, total] = await Promise.all([
     rows<Product & { cat: string | null }>(`SELECT p.*, c.name AS cat FROM products p LEFT JOIN categories c ON c.id=p.category_id ${where} ORDER BY p.is_active DESC, p.sort_order, p.id DESC LIMIT ${PER} OFFSET ${(page - 1) * PER}`, p),
     count(`SELECT COUNT(*) FROM products p ${where}`, p),
@@ -26,7 +26,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
         <tbody>{list.map((x) => <tr key={x.id}>
           <td className="main"><Link href={`/admin/products/${x.id}`}><Image src={x.image || '/img/mark.png'} alt="" width={60} height={48} /><span><b>{x.name}</b>{x.format || 'No format'}</span></Link></td>
           <td data-l="Category">{x.cat ?? 'None'}</td>
-          <td className="r" data-l="Price"><b>{money(x.price)}</b>{off(x) > 0 && <small>{off(x)}% off</small>}</td>
+          <td className="r" data-l="Price"><b>{isFree(x) ? 'Free' : money(x.price)}</b>{off(x) > 0 && <small>{off(x)}% off</small>}</td>
           <td data-l="Delivery">{x.kind === 'physical' ? (x.stock === null ? 'Courier' : x.stock < 1 ? <span className="pill bad">Sold out</span> : `${x.stock} in stock`) : x.file_path || x.file_link ? 'Download' : <span className="pill warn">No file yet</span>}</td>
           <td data-l="Home page"><Switch table="products" id={x.id} on={!!x.is_featured} field="is_featured" label={`Show ${x.name} first on the home page`} /></td>
           <td data-l="In shop"><Switch table="products" id={x.id} on={!!x.is_active} label={`Show ${x.name} in the shop`} /></td></tr>)}</tbody></table></div>

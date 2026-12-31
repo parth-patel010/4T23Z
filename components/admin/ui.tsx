@@ -142,6 +142,33 @@ export function ImageField({ name, start, onChange, hint, tall = false, large = 
     </div>
   );
 }
+/** One private file, sent only by the site's own download links. */
+export function FileField({ start, label, sub, onChange, onBusy }: { start: { path: string; name: string }; label: string; sub: string; onChange: () => void; onBusy?: (b: boolean) => void }) {
+  const [file, setFile] = useState(start);
+  const { pct, busy, up } = useUpload('file');
+  const set = (path: string, name: string) => { setFile({ path, name }); onChange(); };
+  return (
+    <div className="full">
+      <input type="hidden" name="file_path" value={file.path} /><input type="hidden" name="file_name" value={file.name} />
+      {file.path && <p className="filed"><Icon n="doc" s={20} /><b>{file.name || 'Uploaded file'}</b><button type="button" onClick={() => set('', '')}>Remove</button></p>}
+      <Drop label={file.path ? 'Change file' : label} sub={sub} busy={busy} pct={pct} onFile={async ([x]) => { onBusy?.(true); const r = await up(x); onBusy?.(false); if (r) set(r, x.name); }} />
+    </div>
+  );
+}
+export function FreePaid({ paid, onPick }: { paid: boolean; onPick: (paid: boolean) => void }) {
+  return (
+    <fieldset className="seg full"><legend className="sr">Free or paid</legend>
+      {([['free', 'Free', 'download'], ['paid', 'Paid', 'lock']] as const).map(([k, l, n]) => <label key={k}><input type="radio" name="pay" value={k} checked={paid === (k === 'paid')} onChange={() => onPick(k === 'paid')} /><span><Icon n={n} s={20} />{l}</span></label>)}</fieldset>
+  );
+}
+export function PriceField({ start, err, hint }: { start: number; err?: string; hint?: string }) {
+  const [paid, setPaid] = useState(start > 0);
+  return (
+    <div className="fgrid full"><FreePaid paid={paid} onPick={setPaid} />
+      {paid ? <><label className="f">Price (₹)<input name="price" inputMode="decimal" defaultValue={start || ''} placeholder="49" /><Err t={err} /></label><p className="fh full">{hint}</p></> : <p className="fh full">Anyone can download it at once, without an order.</p>}
+    </div>
+  );
+}
 export const Err = ({ t }: { t?: string }) => (t ? <span className="ferr" role="alert">{t}</span> : null);
 /** Warn before losing typed changes. */
 export function useDirty(): [(v: boolean) => void] {

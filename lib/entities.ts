@@ -1,7 +1,7 @@
 /** Simple lists in the admin. One entry here gives a list page, a form and saving. */
 import { CAT_ICONS, ORDER_TEXT } from './shared';
-export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number; large?: boolean };
-export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'stars' | 'type' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
+export type Field = { key: string; label: string; type: 'text' | 'area' | 'number' | 'money' | 'select' | 'image' | 'price' | 'file' | 'show'; max?: number; required?: boolean; hint?: string; options?: [string, string][]; full?: boolean; rows?: number; large?: boolean };
+export type Entity = { title: string; one: string; intro: string; name: string; col?: { key: string; label: string; kind?: 'money' | 'free' | 'stars' }; fields: Field[]; slug?: 'categories' | 'services' | 'pages'; noAdd?: boolean; on: string; order: string; view?: string };
 
 export const ENTITIES = {
   categories: {
@@ -11,11 +11,13 @@ export const ENTITIES = {
       { key: 'image', label: 'Logo or picture', type: 'image', full: true, hint: 'Optional. Used in place of the icon. A square picture works best.' }],
   },
   specials: {
-    title: 'CSC Special', one: 'picture', intro: 'Posters and pictures that visitors can download.', name: 'title', col: { key: 'downloads', label: 'Downloads' }, on: 'Shown on the CSC Special page', order: 'sort_order, id DESC', view: '/csc-special#p',
+    title: 'CSC Special', one: 'picture', intro: 'Posters and pictures that visitors download free or buy.', name: 'title', col: { key: 'price', label: 'Price', kind: 'free' }, on: 'Shown on the CSC Special page', order: 'sort_order, id DESC', view: '/csc-special#p',
     fields: [
       { key: 'title', label: 'Title', type: 'text', max: 120, required: true }, { key: 'title_hi', label: 'Hindi title', type: 'text', max: 120 },
       { key: 'topic', label: 'Group', type: 'text', max: 40, hint: 'For example: Shop posters. Pictures with the same group share one filter button.' },
-      { key: 'image', label: 'Picture', type: 'image', required: true, full: true, large: true, hint: 'Upload the largest size you have. Visitors download it as a JPG.' },
+      { key: 'image', label: 'Picture', type: 'image', required: true, full: true, large: true, hint: 'Upload the largest size you have. People get it as a JPG.' },
+      { key: 'price', label: 'Free or paid', type: 'price', full: true, hint: 'Visitors see a small picture with GARG ONLINE written across it. They get the clean one after payment.' },
+      { key: 'file_path', label: 'File to download', type: 'file', full: true, hint: 'Optional. For example a CDR, PSD, PDF or ZIP, up to 500 MB. People get this file in place of the JPG.' },
     ],
   },
   services: {

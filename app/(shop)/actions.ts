@@ -47,6 +47,8 @@ export async function placeOrder(f: FormData): Promise<Result & { token?: string
         if (!r.affectedRows) throw new Problem(`${i.name} does not have enough stock. Please check your cart.`);
       }
       const id = await insert('orders', { order_no: makeNo('GO'), token, name, mobile, email, address: physical ? address : null, subtotal, delivery, total }, c);
+      // Nothing to pay: a product was made free while it was in the cart
+      if (total === 0) await run("UPDATE orders SET payment_status='paid', paid_at=NOW(), status=? WHERE id=?", [physical ? 'processing' : 'completed', id], c);
       for (const i of items) await insert('order_items', { order_id: id, product_id: i.id, name: i.name, kind: i.kind, price: i.price, qty: i.qty }, c);
     });
   } catch (x) {

@@ -80,9 +80,9 @@ export function Share() {
     }}><Icon n="share" s={20} /> Share</button>
   );
 }
-export function Chat({ text, children, className, icon = 'whatsapp', size = 20 }: { text: string; children: ReactNode; className?: string; icon?: IconName | null; size?: number }) {
+export function Chat({ text, children, className, icon = 'whatsapp', size = 20, tab = false }: { tab?: boolean; text: string; children: ReactNode; className?: string; icon?: IconName | null; size?: number }) {
   const { wa } = useShop();
-  return <a className={className} href={wa(text)}>{icon && <Icon n={icon} s={size} />} {children}</a>;
+  return <a className={className} href={wa(text)} {...(tab && { target: '_blank', rel: 'noopener' })}>{icon && <Icon n={icon} s={size} />} {children}</a>;
 }
 export function ShopFilters({ formats, sorts, format, sort, keep }: { formats: string[]; sorts: [string, string][]; format: string; sort: string; keep: Record<string, string> }) {
   const router = useRouter();

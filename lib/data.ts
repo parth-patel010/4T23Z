@@ -12,19 +12,31 @@ export const getServices = () => memo('services', () => rows<Service>('SELECT id
 export const getSlides = () => memo('slides', () => rows<Slide>('SELECT id, title, hindi, subtitle, button_text, button_url, image FROM slides WHERE is_active=1 ORDER BY sort_order, id'));
 export const getFaqs = () => memo('faqs', () => rows<Faq>('SELECT id, question, answer FROM faqs WHERE is_active=1 ORDER BY sort_order, id'));
 export const getPages = () => memo('pages', () => rows<Page>('SELECT id, title, slug, body FROM pages WHERE is_active=1 ORDER BY sort_order, id'));
-export const getHomeProducts = () => memo('home', () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 ORDER BY is_featured DESC, sort_order, id LIMIT 12`));
+export const getHomeProducts = () => memo('home', () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND special_id IS NULL ORDER BY is_featured DESC, sort_order, id LIMIT 12`));
 export const getProduct = (slug: string) => memo(`p:${slug}`, () => row<Product>('SELECT * FROM products WHERE slug=? AND is_active=1', [slug]));
 export const getPictures = (id: number) => memo(`pics:${id}`, async () => (await rows<{ path: string }>('SELECT path FROM product_images WHERE product_id=? ORDER BY sort_order, id', [id])).map((r) => r.path));
-export const getRelated = (p: Product) => memo(`rel:${p.id}`, () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND id<>? ORDER BY (category_id <=> ?) DESC, is_featured DESC, sort_order LIMIT 4`, [p.id, p.category_id]));
+export const getRelated = (p: Product) => memo(`rel:${p.id}`, () => rows<Card>(`SELECT ${CARD} FROM products WHERE is_active=1 AND special_id IS NULL AND id<>? ORDER BY (category_id <=> ?) DESC, is_featured DESC, sort_order LIMIT 4`, [p.id, p.category_id]));
 export const getReviews = (product = 0) =>
   memo(`rev:${product}`, () => rows<Review>(`SELECT r.id, r.name, r.place, r.rating, r.body, r.created_at, p.name AS product FROM reviews r LEFT JOIN products p ON p.id=r.product_id WHERE r.is_active=1 ${product ? 'AND r.product_id=?' : ''} ORDER BY r.sort_order, r.id DESC LIMIT ${product ? 20 : 9}`, product ? [product] : []));
 
-export const getSpecials = () => memo('specials', () => rows<Special>('SELECT id, title, title_hi, topic, image, downloads FROM specials WHERE is_active=1 ORDER BY sort_order, id DESC'));
+/** A paid picture comes with its hidden product, and shows that product's preview: the original must never reach the browser. */
+export const getSpecials = () =>
+  memo('specials', async (): Promise<Special[]> => {
+    const [list, sold] = await Promise.all([
+      rows<Omit<Special, 'buy'>>('SELECT id, title, title_hi, topic, image, price FROM specials WHERE is_active=1 ORDER BY sort_order, id DESC'),
+      rows<Card & { special_id: number }>(`SELECT ${CARD}, special_id FROM products WHERE is_active=1 AND special_id IS NOT NULL`),
+    ]);
+    return list.flatMap((s): Special[] => {
+      if (!s.price) return [{ ...s, buy: null }];
+      const p = sold.find((x) => x.special_id === s.id);
+      return p ? [{ ...s, image: p.image, price: p.price, buy: p }] : [];
+    });
+  });
 /** Real numbers only. An open page reports every 45 seconds, so a visitor counts as live for 2 minutes. */
 export const LIVE = 'SELECT COUNT(*) FROM visits WHERE seen_at > NOW() - INTERVAL 2 MINUTE';
 export const getStats = () =>
   memo('stats', async (): Promise<Stats> => {
-    const [r, s] = await Promise.all([row<Record<keyof Stats, number | null>>(`SELECT (${LIVE}) AS live, (SELECT COUNT(*) FROM visits) AS visits, (SELECT COUNT(*) FROM products WHERE is_active=1) AS products,
+    const [r, s] = await Promise.all([row<Record<keyof Stats, number | null>>(`SELECT (${LIVE}) AS live, (SELECT COUNT(*) FROM visits) AS visits, (SELECT COUNT(*) FROM products WHERE is_active=1 AND special_id IS NULL) AS products,
       (SELECT COUNT(DISTINCT mobile) FROM (SELECT mobile FROM orders WHERE payment_status='paid' UNION ALL SELECT mobile FROM bookings WHERE status='completed') c) AS customers,
       (SELECT AVG(rating) FROM reviews WHERE is_active=1) AS rating, (SELECT COUNT(*) FROM reviews WHERE is_active=1) AS reviews`), getSettings()]);
     return { live: Number(r!.live), visits: Number(r!.visits), products: Number(r!.products), customers: Number(r!.customers) + (Number(s.shop_customers) || 0), rating: Number(r!.rating ?? 0), reviews: Number(r!.reviews) };
@@ -40,7 +52,7 @@ export const PER_PAGE = 12;
 const like = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 
 export async function searchProducts(o: { cat?: number; q: string; format: string; sort: keyof typeof SORTS; page: number }) {
-  const where = ['is_active=1'];
+  const where = ['is_active=1', 'special_id IS NULL'];
   const args: (string | number)[] = [];
   if (o.cat) { where.push('category_id=?'); args.push(o.cat); }
   for (const w of o.q.split(/\s+/).filter(Boolean).slice(0, 5)) {
@@ -71,4 +83,4 @@ export function getCards(ids: number[]): Promise<Card[]> {
 }
 export const getOrder = async (token: string) => (/^[a-f0-9]{32}$/.test(token) ? row<Order>('SELECT * FROM orders WHERE token=?', [token]) : null);
 export const getOrderItems = (id: number) =>
-  rows<OrderItem>("SELECT i.*, p.image, (COALESCE(p.file_path,'')<>'' OR COALESCE(p.file_link,'')<>'') AS ready FROM order_items i LEFT JOIN products p ON p.id=i.product_id WHERE i.order_id=? ORDER BY i.id", [id]);
+  rows<OrderItem>("SELECT i.*, p.image, (COALESCE(p.file_path,'')<>'' OR COALESCE(p.file_link,'')<>'' OR p.special_id IS NOT NULL) AS ready FROM order_items i LEFT JOIN products p ON p.id=i.product_id WHERE i.order_id=? ORDER BY i.id", [id]);

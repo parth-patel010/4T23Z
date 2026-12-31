@@ -1,5 +1,5 @@
 export type Category = { id: number; name: string; slug: string; tagline: string; icon: string; image: string; n?: number };
-export type Special = { id: number; title: string; title_hi: string; topic: string; image: string; downloads: number };
+export type Special = { id: number; title: string; title_hi: string; topic: string; image: string; price: number; buy: Card | null };
 export type Stats = { live: number; visits: number; customers: number; products: number; rating: number; reviews: number };
 export type Product = {
   id: number; category_id: number | null; kind: 'digital' | 'physical'; name: string; name_hi: string; slug: string; format: string;

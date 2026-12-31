@@ -27,20 +27,22 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const upi = s.upi_id;
   const pay = `upi://pay?pa=${encodeURIComponent(upi ?? '')}&pn=${encodeURIComponent(s.upi_name || s.shop_name || '')}&am=${o.total.toFixed(2)}&cu=INR&tn=${o.order_no}`;
   const qr = upi && !paid && !dead ? await QRCode.toString(pay, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#00104f', light: '#ffffff' } }) : '';
+  const hello = [`Hello, this is about my order ${o.order_no}.`, '', ...items.map((i) => `${i.name}${i.qty > 1 ? ` x ${i.qty}` : ''}`), `Total: ${money(o.total)}`, `Payment: ${PAY_STATUS[o.payment_status]}`, `Name: ${o.name}`].join('\n');
   return (
     <PageShell>
       {!paid && !dead && (back ? <Watch every={6} /> : o.payment_status === 'submitted' && <Watch every={15} />)}
-      <section className="page-top"><div className="wrap"><h1>{paid && !dead && <span className="tick"><Icon n="check" s={34} /></span>}{dead ? 'Order cancelled' : paid ? 'Payment confirmed' : o.payment_status === 'submitted' ? 'We are checking your payment' : back ? 'Payment not completed yet' : online ? 'Order placed. Now pay' : 'Order placed. Now pay by UPI'}</h1>
+      <section className="page-top"><div className="wrap"><h1>{paid && !dead && <span className="tick"><Icon n="check" s={34} /></span>}{dead ? 'Order cancelled' : paid ? (o.total ? 'Payment confirmed' : 'Order confirmed') : o.payment_status === 'submitted' ? 'We are checking your payment' : back ? 'Payment not completed yet' : online ? 'Order placed. Now pay' : 'Order placed. Now pay by UPI'}</h1>
         <p>Order <b>{o.order_no}</b>, {niceDate(o.created_at, true)}. Save this page, or use Track order with your mobile number.</p></div></section>
       <section className="band slim"><div className="wrap">
         {!dead && <ol className="prog">{steps.map((x, i) => <li key={x} className={i <= stage ? 'done' : ''}>{x}</li>)}</ol>}
+        <div className="wa-bar"><Icon n="whatsapp" s={34} /><p><b>{dead ? 'Questions about this order?' : 'Talk to us about this order'}</b>Your order number and items are already in the message.</p><Chat className="btn big wa-btn" text={hello} tab>Contact on WhatsApp</Chat></div>
         {o.admin_note && <p className="note">{o.admin_note}</p>}
         <div className="co">
           <div>
             {!paid && !dead && online && (
               <div className="panel pay one pay-now"><div><h2>Pay {money(o.total)}</h2>
                 <p>{back ? 'If money left your account, wait a moment. This page updates by itself. If not, you can try again.' : 'Pay by UPI, card or net banking on Cashfree’s secure page. Your order is confirmed at once.'}</p>
-                <p className="acts"><PayButton token={o.token}>{back ? 'Try again' : `Pay ${money(o.total)} online`}</PayButton><Chat className="btn big ghost" text={`Hello, I need help paying for order ${o.order_no}, ${money(o.total)}.`}>Get help on WhatsApp</Chat></p></div></div>
+                <p className="acts"><PayButton token={o.token}>{back ? 'Try again' : `Pay ${money(o.total)} online`}</PayButton></p></div></div>
             )}
             {!paid && !dead && (!online || upi || o.utr) && (
               <div className={`panel pay${upi ? '' : ' one'}`}>
@@ -60,8 +62,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           </div>
           <aside className="panel sum"><h2>Summary</h2>
             <dl><div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>{physical && <div><dt>Delivery</dt><dd>{o.delivery > 0 ? money(o.delivery) : 'Free'}</dd></div>}<div className="tot"><dt>Total</dt><dd>{money(o.total)}</dd></div><div><dt>Payment</dt><dd>{PAY_STATUS[o.payment_status]}{paid && o.paid_by === 'online' && ' online'}</dd></div></dl>
-            {o.address && <p className="pre"><b>Deliver to</b>{`\n${o.name}\n${o.address}`}</p>}
-            <Chat className="plain" icon={null} text={`Hello, I need help with order ${o.order_no}`}>Get help with this order</Chat></aside>
+            {o.address && <p className="pre"><b>Deliver to</b>{`\n${o.name}\n${o.address}`}</p>}</aside>
         </div>
       </div></section>
     </PageShell>

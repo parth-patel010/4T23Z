@@ -1,7 +1,7 @@
 import { ViewTransition, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { money, off } from '@/lib/shared';
+import { isFree, money, off } from '@/lib/shared';
 import type { Card, Review, Settings } from '@/lib/types';
 import { CardButtons } from './Cart';
 
@@ -10,7 +10,7 @@ export const PageShell = ({ children }: { children: ReactNode }) => <ViewTransit
 /** The same picture on the card and on the product page: the browser moves one into the other. */
 export const Morph = ({ id, children }: { id: number; children: ReactNode }) => <ViewTransition name={`product-${id}`} share="morph" default="none">{children}</ViewTransition>;
 
-export const Price = ({ p }: { p: { mrp: number; price: number } }) => <span className="price"><b>{money(p.price)}</b>{off(p) > 0 && <s aria-label={`Old price ${money(p.mrp)}`}>{money(p.mrp)}</s>}</span>;
+export const Price = ({ p }: { p: { kind: string; mrp: number; price: number } }) => <span className="price"><b>{isFree(p) ? 'Free' : money(p.price)}</b>{off(p) > 0 && <s aria-label={`Old price ${money(p.mrp)}`}>{money(p.mrp)}</s>}</span>;
 
 export function ProductCard({ p, eager = false }: { p: Card; eager?: boolean }) {
   const href = `/product/${p.slug}`;
