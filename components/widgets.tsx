@@ -2,10 +2,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { startTransition, useEffect, useRef, useState, ViewTransition, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { safeLink } from '@/lib/shared';
-import type { Category, Slide } from '@/lib/types';
-import { CatPic } from './CatPic';
+import type { Slide } from '@/lib/types';
 import { Icon, type IconName } from './Icon';
 import { useShop } from './ShopProvider';
 
@@ -43,21 +42,6 @@ export function Hero({ slides }: { slides: Slide[] }) {
   );
 }
 
-/** Cards are rendered on the server and passed in; this only decides which ones show. */
-export function FilterGrid({ cats, cards, title }: { cats: Category[]; title: string; cards: { id: number; cat: number | null; node: ReactNode }[] }) {
-  const [cat, setCat] = useState(0);
-  const [shown, setShown] = useState(0);
-  const pick = (id: number) => { setCat(id); startTransition(() => setShown(id)); };
-  return (
-    <>
-      <div className="head"><h2>{title}</h2>
-        <div className="chips" role="group" aria-label="Filter products"><button type="button" aria-pressed={!cat} onClick={() => pick(0)}>All</button>{cats.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => pick(c.id)}><CatPic c={c} s={19} />{c.name}</button>)}</div>
-      </div>
-      <ViewTransition key={shown} enter="swap" exit="swap" default="none"><div className="grid">{cards.filter((c) => !shown || c.cat === shown).map((c) => <div className="cell" key={c.id}>{c.node}</div>)}</div></ViewTransition>
-    </>
-  );
-}
-
 export function Gallery({ first, more, name }: { first: ReactNode; more: string[]; name: string }) {
   const [at, setAt] = useState(0);
   return (
@@ -83,16 +67,6 @@ export function Share() {
 export function Chat({ text, children, className, icon = 'whatsapp', size = 20, tab = false }: { tab?: boolean; text: string; children: ReactNode; className?: string; icon?: IconName | null; size?: number }) {
   const { wa } = useShop();
   return <a className={className} href={wa(text)} {...(tab && { target: '_blank', rel: 'noopener' })}>{icon && <Icon n={icon} s={size} />} {children}</a>;
-}
-export function ShopFilters({ formats, sorts, format, sort, keep }: { formats: string[]; sorts: [string, string][]; format: string; sort: string; keep: Record<string, string> }) {
-  const router = useRouter();
-  const go = (k: string, v: string) => router.push('/shop?' + new URLSearchParams(Object.entries({ ...keep, format, sort, [k]: v }).filter(([a, b]) => b && !(a === 'sort' && b === 'popular'))), { scroll: false });
-  return (
-    <div className="selects">
-      {formats.length > 1 || format ? <select aria-label="File format" id="format" value={format} onChange={(ev) => go('format', ev.target.value)}><option value="">Any format</option>{formats.map((f) => <option key={f}>{f}</option>)}</select> : null}
-      <select aria-label="Sort by" id="sort" value={sort} onChange={(ev) => go('sort', ev.target.value)}>{sorts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-    </div>
-  );
 }
 /** While we check a payment, the order page updates by itself. */
 export function Watch({ every }: { every: number }) {

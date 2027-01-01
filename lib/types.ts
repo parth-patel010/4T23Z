@@ -8,6 +8,7 @@ export type Product = {
 };
 /** What the browser is allowed to see: no file locations. */
 export type Card = Pick<Product, 'id' | 'category_id' | 'kind' | 'name' | 'name_hi' | 'slug' | 'format' | 'mrp' | 'price' | 'stock' | 'image'>;
+export type ShopItem = Card & Pick<Product, 'short_desc'>;
 export type ServiceType = 'graphic' | 'website' | 'printing' | 'document';
 export type Service = { id: number; type: ServiceType; name: string; slug: string; short_desc: string; price_from: number; ask_label: string };
 export type Slide = { id: number; title: string; hindi: string; subtitle: string; button_text: string; button_url: string; image: string };

@@ -1,3 +1,4 @@
+import Form from 'next/form';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PageShell, ProductCard, ReviewCard } from '@/components/bits';
@@ -5,9 +6,10 @@ import { BookingForm } from '@/components/forms';
 import { CatPic } from '@/components/CatPic';
 import { Icon } from '@/components/Icon';
 import { LiveNumber } from '@/components/Live';
+import { SocialCards } from '@/components/SocialCards';
 import { Specials } from '@/components/Specials';
-import { Chat, FilterGrid, Hero } from '@/components/widgets';
-import { getCategories, getFaqs, getHomeProducts, getReviews, getServices, getSlides, getSpecials, getStats } from '@/lib/data';
+import { Chat, Hero } from '@/components/widgets';
+import { getCategories, getFaqs, getHomeProducts, getReviews, getServices, getSettings, getSlides, getSpecials, getStats } from '@/lib/data';
 import { today } from '@/lib/today';
 import { money, SERVICE_TYPES, TOOLS } from '@/lib/shared';
 import type { ServiceType } from '@/lib/types';
@@ -15,13 +17,13 @@ import type { ServiceType } from '@/lib/types';
 const num = (n: number) => n.toLocaleString('en-IN');
 
 export default async function Home() {
-  const [slides, cats, products, services, reviews, faqs, specials, st] = await Promise.all([getSlides(), getCategories(), getHomeProducts(), getServices(), getReviews(), getFaqs(), getSpecials(), getStats()]);
-  // Main categories only. A product in a sub-category belongs to its main one here
-  const mains = cats.filter((c) => !c.parent_id), top = (id: number | null) => cats.find((c) => c.id === id)?.parent_id ?? id;
+  const [slides, cats, products, services, reviews, faqs, specials, st, s] = await Promise.all([getSlides(), getCategories(), getHomeProducts(), getServices(), getReviews(), getFaqs(), getSpecials(), getStats(), getSettings()]);
+  const mains = cats.filter((c) => !c.parent_id);
   const types = (Object.keys(SERVICE_TYPES) as ServiceType[]).filter((k) => services.some((s) => s.type === k));
   return (
     <PageShell>
       {slides.length > 0 && <Hero slides={slides} />}
+      <SocialCards s={s} />
       {/* Totals of customers and visits appear once they are big enough to mean something */}
       <section className="stats" aria-label="Garg Online in numbers">
         <p className="on"><i /><b><LiveNumber k="live" start={Math.max(1, st.live)} /></b><span>live on the website</span></p>
@@ -41,7 +43,11 @@ export default async function Home() {
       </div></nav>
 
       {products.length > 0 && <section className="band" id="products"><div className="wrap">
-        <FilterGrid title="Ready to print, ready to use" cats={mains.filter((c) => products.some((p) => top(p.category_id) === c.id))} cards={products.map((p) => ({ id: p.id, cat: top(p.category_id), node: <ProductCard p={p} /> }))} />
+        <div className="head find-head"><h2>Ready to print, ready to use</h2>
+          <Form action="/shop" className="find" role="search"><Icon n="search" s={20} /><input type="search" name="q" required maxLength={60} placeholder="Search products" aria-label="Search products" autoComplete="off" enterKeyHint="search" /></Form>
+          <nav className="chips" aria-label="Product categories"><Link href="/shop" prefetch>All products</Link>{mains.filter((c) => c.n).map((c) => <Link key={c.id} href={`/shop?cat=${c.slug}`} prefetch><CatPic c={c} s={18} />{c.name} <i>{c.n}</i></Link>)}</nav>
+        </div>
+        <div className="grid">{products.map((p) => <div className="cell" key={p.id}><ProductCard p={p} /></div>)}</div>
         <p className="more"><Link className="btn ghost big" href="/shop" prefetch>See the full shop <Icon n="right" s={20} /></Link></p>
       </div></section>}
 

@@ -147,7 +147,7 @@ async function sellSpecial(id: number, s: Record<string, string | number | null>
   const ext = /\.([a-z0-9]{1,8})$/i.exec(String(s.file_name))?.[1].toUpperCase() ?? 'JPG';
   const data = {
     name: String(s.title), name_hi: String(s.title_hi), format: ext, image: preview, file_path: String(s.file_path), file_name: String(s.file_name), is_active: s.is_active && price ? 1 : 0, ...(price && { price }),
-    short_desc: `Full-size ${ext} without the watermark.`, description: `You get the clean, full-size ${ext} file, ready to print or share. Download it from your order page after payment.`,
+    short_desc: `Full-size ${ext} file.`, description: `You get the full-size ${ext} file, ready to print or share. Download it from your order page after payment.`,
   };
   if (sold) await update('products', data, sold.id);
   else await insert('products', { ...data, special_id: id, slug: await uniqueSlug('products', data.name) });

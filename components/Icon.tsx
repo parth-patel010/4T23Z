@@ -14,6 +14,7 @@ const paths = {
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   home: '<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/>',
+  sliders: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   pen: '<path d="m12 3 5 9-3 7h-4l-3-7z"/><path d="M12 3v9M10 22h4"/><circle cx="12" cy="13" r="1.3"/>',
   globe: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h5M7 16h3M15 13h2.5v3H15z"/>',

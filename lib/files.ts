@@ -7,7 +7,6 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import sharp from 'sharp';
 import { pictureUrl, putPicture, remote, removeRemote } from './media';
-import { WATERMARK } from './watermark';
 
 export const MAX_IMAGE = 15 * 1024 * 1024;
 export const MAX_FILE = 500 * 1024 * 1024;
@@ -44,11 +43,9 @@ export async function readPicture(p: string): Promise<Buffer> {
   if (!r.ok) throw new Error(`Upload server answered ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
-/** What visitors see of a paid picture: small, with the shop name across it. */
+/** What visitors see of a paid picture: a smaller copy. The full-size file stays private until the order is paid. */
 export async function savePreview(p: string): Promise<string> {
-  const { data, info } = await sharp(await readPicture(p)).flatten({ background: '#fff' }).resize(900, 900, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
-  const mark = await sharp(Buffer.from(WATERMARK, 'base64')).resize(Math.min(300, info.width), Math.min(200, info.height), { fit: 'inside' }).png().toBuffer();
-  return keepPicture(await sharp(data).composite([{ input: mark, tile: true }]).webp({ quality: 76 }).toBuffer());
+  return keepPicture(await sharp(await readPicture(p)).flatten({ background: '#fff' }).resize(900, 900, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer());
 }
 export async function saveFile(body: ReadableStream): Promise<string> {
   const name = randomBytes(16).toString('hex');

@@ -1,7 +1,7 @@
 import 'server-only';
 import { memo, row, rows } from './db';
 import { tree } from './shared';
-import type { Card, Category, Faq, Order, OrderItem, Page, Product, Review, Service, Settings, Slide, Special, Stats } from './types';
+import type { Card, Category, Faq, Order, OrderItem, Page, Product, Review, Service, Settings, ShopItem, Slide, Special, Stats } from './types';
 
 const CARD = 'id, category_id, kind, name, name_hi, slug, format, mrp, price, stock, image';
 
@@ -21,6 +21,8 @@ export const getSlides = () => memo('slides', () => rows<Slide>('SELECT id, titl
 export const getFaqs = () => memo('faqs', () => rows<Faq>('SELECT id, question, answer FROM faqs WHERE is_active=1 ORDER BY sort_order, id'));
 export const getPages = () => memo('pages', () => rows<Page>('SELECT id, title, slug, body FROM pages WHERE is_active=1 ORDER BY sort_order, id'));
 export const getHomeProducts = () => memo('home', () => rows<Card>(`SELECT ${CARD} FROM products WHERE ${SHOWN} AND special_id IS NULL AND is_featured=1 ORDER BY sort_order, id LIMIT 24`));
+/** Everything in the shop. The page filters, searches and sorts it in the browser, so a category opens at once. */
+export const getShop = () => memo('shop', () => rows<ShopItem>(`SELECT ${CARD}, short_desc FROM products WHERE ${SHOWN} AND special_id IS NULL ORDER BY is_featured DESC, sort_order, id`));
 export const getProduct = (slug: string) => memo(`p:${slug}`, () => row<Product>(`SELECT * FROM products WHERE slug=? AND ${SHOWN}`, [slug]));
 export const getPictures = (id: number) => memo(`pics:${id}`, async () => (await rows<{ path: string }>('SELECT path FROM product_images WHERE product_id=? ORDER BY sort_order, id', [id])).map((r) => r.path));
 export const getRelated = (p: Product) => memo(`rel:${p.id}`, () => rows<Card>(`SELECT ${CARD} FROM products WHERE ${SHOWN} AND special_id IS NULL AND id<>? ORDER BY (category_id <=> ?) DESC, is_featured DESC, sort_order LIMIT 4`, [p.id, p.category_id]));
@@ -50,34 +52,8 @@ export const getStats = () =>
     return { live: Number(r!.live), visits: Number(r!.visits), products: Number(r!.products), customers: Number(r!.customers) + (Number(s.shop_customers) || 0), rating: Number(r!.rating ?? 0), reviews: Number(r!.reviews) };
   });
 
-export const SORTS = {
-  popular: ['Recommended', 'is_featured DESC, sort_order, id'],
-  new: ['Newest', 'created_at DESC, id DESC'],
-  low: ['Price: low to high', 'price, id'],
-  high: ['Price: high to low', 'price DESC, id'],
-} as const;
-export const PER_PAGE = 12;
 const like = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 
-export async function searchProducts(o: { cats: number[]; q: string; format: string; sort: keyof typeof SORTS; page: number }) {
-  const where = [SHOWN, 'special_id IS NULL'];
-  const args: (string | number)[] = [];
-  if (o.cats.length) { where.push(`category_id IN (${o.cats.map(() => '?').join(',')})`); args.push(...o.cats); }
-  for (const w of o.q.split(/\s+/).filter(Boolean).slice(0, 5)) {
-    where.push('(name LIKE ? OR name_hi LIKE ? OR short_desc LIKE ? OR format LIKE ?)');
-    args.push(...Array<string>(4).fill(like(w)));
-  }
-  return memo(`s:${JSON.stringify(o)}`, async () => {
-    const formats = (await rows<{ format: string }>(`SELECT DISTINCT format FROM products WHERE ${where.join(' AND ')} AND format<>'' ORDER BY format`, args)).map((r) => r.format);
-    const w = [...where, ...(o.format ? ['format=?'] : [])].join(' AND ');
-    const a = [...args, ...(o.format ? [o.format] : [])];
-    const total = Number((await row<{ n: number }>(`SELECT COUNT(*) AS n FROM products WHERE ${w}`, a))!.n);
-    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-    const page = Math.min(Math.max(1, Math.floor(o.page) || 1), pages);
-    const items = await rows<Card>(`SELECT ${CARD} FROM products WHERE ${w} ORDER BY ${SORTS[o.sort][1]} LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`, a);
-    return { items, formats, total, pages, page };
-  });
-}
 export async function quickSearch(q: string) {
   const l = like(q);
   const [products, services] = await Promise.all([

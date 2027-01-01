@@ -1,10 +1,12 @@
 // Creates the database, tables, sample content and your admin login.  Run: npm run setup
 // Safe to run again: it never overwrites existing content.
-import { randomBytes, scryptSync } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync } from 'node:crypto';
 import { setDefaultResultOrder } from 'node:dns';
 import { readFileSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import mysql from 'mysql2/promise';
+import sharp from 'sharp';
 
 // Prefer IPv4: hosts such as Hostinger allow remote access by address, and home IPv6 addresses change often
 setDefaultResultOrder('ipv4first');
@@ -41,6 +43,15 @@ for (const [table, column, type] of [['orders', 'gateway_id', "VARCHAR(45) NOT N
 }
 console.log('Tables are ready');
 if (!hadSpecials) { await db.query(sql('specials.sql')); console.log('First CSC Special pictures added'); }
+// Previews of paid CSC Special pictures used to have the shop name across them. Make those again from the original, without it
+const [marked] = await db.query("SELECT p.id, p.format, s.image FROM products p JOIN specials s ON s.id=p.special_id WHERE p.short_desc LIKE '%without the watermark%'");
+for (const p of marked) {
+  try {
+    const image = await cleanPreview(p.image);
+    await db.execute('UPDATE products SET image=?, short_desc=?, description=? WHERE id=?', [image, `Full-size ${p.format} file.`, `You get the full-size ${p.format} file, ready to print or share. Download it from your order page after payment.`, p.id]);
+    console.log(`Made preview ${p.id} again without the watermark`);
+  } catch (x) { console.error(`Preview ${p.id} could not be made again: ${x.message}`); }
+}
 const [[{ n: hasContent }]] = await db.query('SELECT (SELECT COUNT(*) FROM settings) + (SELECT COUNT(*) FROM products) AS n');
 if (hasContent) console.log('Content already exists, so the samples were skipped');
 else { await db.query(sql('seed.sql')); console.log('Sample products, services and pages added'); }
@@ -70,3 +81,16 @@ else {
 }
 await db.end();
 console.log('\nDone. Start the site with: npm run build && npm start');
+
+async function cleanPreview(from) {
+  const media = (process.env.MEDIA_URL ?? '').trim().replace(/\/$/, ''), key = (process.env.MEDIA_KEY ?? '').trim(), remote = media && key;
+  const old = from.split('/').pop(), name = randomBytes(12).toString('hex') + '.webp';
+  const ask = async (url, o) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(30_000) }); if (!r.ok) throw new Error(`the upload server answered ${r.status}`); return r; };
+  const original = !from.startsWith('/uploads/') ? await readFile(new URL(`public/img/csc/${old}`, root)) : remote ? Buffer.from(await (await ask(`${media}/p/${old}`)).arrayBuffer()) : await readFile(new URL(`storage/uploads/${old}`, root));
+  const pic = await sharp(original).flatten({ background: '#fff' }).resize(900, 900, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  if (remote) {
+    const exp = String(Math.floor(Date.now() / 1000) + 120), sig = createHmac('sha256', key).update(['PUT', `/p/${name}`, exp, ''].join('\n')).digest('hex');
+    await ask(`${media}/p/${name}?${new URLSearchParams({ exp, sig })}`, { method: 'PUT', body: pic });
+  } else { await mkdir(new URL('storage/uploads/', root), { recursive: true }); await writeFile(new URL(`storage/uploads/${name}`, root), pic); }
+  return '/uploads/' + name;
+}
