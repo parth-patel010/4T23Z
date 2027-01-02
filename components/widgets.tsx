@@ -33,7 +33,7 @@ export function Hero({ slides }: { slides: Slide[] }) {
               <p className="lead">{s.subtitle}</p>
               <p className="acts">{s.button_text && <Link className="btn big" href={safeLink(s.button_url)}>{s.button_text} <Icon n="right" s={20} /></Link>}<Link className="btn big ghost" href="/services">See services</Link></p>
             </div>
-            <div className="hero-pic"><Image src={s.image || '/img/mark.png'} alt="" width={1000} height={1228} sizes="(max-width: 820px) 100vw, 620px" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} /></div>
+            <div className="hero-pic"><Image className="hero-fill" src={s.image || '/img/mark.png'} alt="" width={100} height={123} sizes="100px" loading="lazy" /><Image src={s.image || '/img/mark.png'} alt="" width={1000} height={1228} sizes="(max-width: 820px) 100vw, 620px" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} /></div>
           </div>
         );
       })}
