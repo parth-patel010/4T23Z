@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -8,6 +8,9 @@ import type { Slide } from '@/lib/types';
 import { Icon, type IconName } from './Icon';
 import { useShop } from './ShopProvider';
 
+/** Phones show the picture on top, so the upright pictures that come with the site have a wide one for there. */
+const WIDE: Record<string, string> = { '/img/hero/owner.webp': '/img/banner.webp', '/img/hero/templates.webp': '/img/hero/templates-wide.webp', '/img/hero/website.webp': '/img/hero/website-wide.webp' };
+const wideSet = (src: string) => getImageProps({ src, alt: '', width: 1600, height: 900, sizes: '100vw' }).props.srcSet;
 export function Hero({ slides }: { slides: Slide[] }) {
   const [at, setAt] = useState(0);
   const [hold, setHold] = useState(false);
@@ -25,15 +28,16 @@ export function Hero({ slides }: { slides: Slide[] }) {
       onTouchStart={(ev) => { x0.current = ev.touches[0].clientX; }} onTouchEnd={(ev) => { const d = ev.changedTouches[0].clientX - (x0.current ?? 0); if (Math.abs(d) > 50) go(at + (d < 0 ? 1 : -1)); }}>
       {slides.map((s, i) => {
         const H = i ? 'h2' : 'h1';
+        const pic = s.image || '/img/mark.png', wide = WIDE[pic];
         return (
-          <div key={s.id} className={`slide${i === at ? ' on' : ''}`} inert={i !== at}>
+          <div key={s.id} className={`slide${i === at ? ' on' : ''}${wide ? ' wide' : ''}`} inert={i !== at}>
             <div className="hero-text">
               {s.hindi && <p className="hero-hi" lang="hi">{s.hindi}</p>}
               <H>{s.title}</H>
               <p className="lead">{s.subtitle}</p>
               <p className="acts">{s.button_text && <Link className="btn big" href={safeLink(s.button_url)}>{s.button_text} <Icon n="right" s={20} /></Link>}<Link className="btn big ghost" href="/services">See services</Link></p>
             </div>
-            <div className="hero-pic"><Image className="hero-fill" src={s.image || '/img/mark.png'} alt="" width={100} height={123} sizes="100px" loading="lazy" /><Image src={s.image || '/img/mark.png'} alt="" width={1000} height={1228} sizes="(max-width: 820px) 100vw, 620px" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} /></div>
+            <div className="hero-pic">{!wide && <Image className="hero-fill" src={pic} alt="" width={100} height={123} sizes="100px" loading="lazy" />}<picture>{wide && <source media="(max-width: 640px)" srcSet={wideSet(wide)} sizes="100vw" />}<Image src={pic} alt="" width={1000} height={1228} sizes="(max-width: 820px) 100vw, 620px" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} /></picture></div>
           </div>
         );
       })}
